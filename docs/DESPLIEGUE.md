@@ -13,7 +13,9 @@ Todo corre con Docker en un solo servidor Linux:
 ## Lo que necesitas antes
 
 - Un servidor Linux (Ubuntu 22.04 o 24.04) con **2 GB de memoria** como mínimo y unos 20 GB de disco.
-- Un **dominio** con un registro `A` apuntando a la IP del servidor.
+- Un **dominio** con dos registros `A` apuntando a la IP del servidor: uno para el dominio (`@`) y otro para `www`.
+  Si usas Cloudflare, déjalos en **DNS only** (nube gris) para poder pedir el certificado. `www.<dominio>` redirige
+  a `<dominio>`, y el certificado cubre las dos direcciones.
 - Los puertos **80** y **443** abiertos. Los demás (5432, 8080) **no** deben abrirse: la base y el backend no se exponen.
 - Docker y Docker Compose instalados en el servidor.
 

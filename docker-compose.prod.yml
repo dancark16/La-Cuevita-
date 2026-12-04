@@ -111,7 +111,7 @@ services:
     profiles: ["tools"]
     image: certbot/certbot
     entrypoint: >
-      sh -c "certbot certonly --webroot -w /var/www/certbot -d $${DOMAIN}
+      sh -c "certbot certonly --webroot -w /var/www/certbot -d $${DOMAIN} -d www.$${DOMAIN}
       --email $${LETSENCRYPT_EMAIL} --agree-tos --no-eff-email --non-interactive"
     environment:
       DOMAIN: ${DOMAIN:-}
