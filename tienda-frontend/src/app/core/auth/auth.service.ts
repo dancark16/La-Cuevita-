@@ -25,7 +25,10 @@ export class AuthService {
 
   readonly user = this._user.asReadonly();
   readonly isAuthenticated = computed(() => this._user() !== null);
-  readonly isAdmin = computed(() => this._user()?.role === 'ADMIN');
+  /** Entra al panel: Administrador o Super administrador. */
+  readonly isAdmin = computed(() => this._user()?.role === 'ADMIN' || this._user()?.role === 'SUPERADMIN');
+  /** Además del panel, maneja las cuentas. */
+  readonly isSuperAdmin = computed(() => this._user()?.role === 'SUPERADMIN');
 
   getAccessToken(): string | null {
     return this.accessToken;
@@ -44,6 +47,13 @@ export class AuthService {
 
   resetPassword(token: string, password: string): Observable<void> {
     return this.http.post<void>(`${environment.apiUrl}/auth/reset-password`, { token, password });
+  }
+
+  /** Cambia la contraseña de la sesión actual. Cierra las demás sesiones y deja esta iniciada con la clave nueva. */
+  changePassword(currentPassword: string, newPassword: string): Observable<AccessTokenResponse> {
+    return this.http
+      .put<AccessTokenResponse>(`${environment.apiUrl}/account/password`, { currentPassword, newPassword }, WITH_COOKIES)
+      .pipe(tap((response) => this.setSession(response)));
   }
 
   register(request: LoginRequest): Observable<AccessTokenResponse> {

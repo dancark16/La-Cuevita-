@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { Page } from '../../../shared/models/page.model';
 
-export type UserRoleName = 'ADMIN' | 'CUSTOMER';
+export type UserRoleName = 'SUPERADMIN' | 'ADMIN' | 'CUSTOMER';
 
 export interface AdminUser {
   id: string;
@@ -42,6 +42,11 @@ export class AdminUsersService {
 
   update(id: string, changes: { role?: UserRoleName; enabled?: boolean }): Observable<AdminUser> {
     return this.http.patch<AdminUser>(`${this.url}/${id}`, changes);
+  }
+
+  /** Elimina la cuenta. Si tiene pedidos no se borra: queda desactivada (deleted = false). */
+  delete(id: string): Observable<{ deleted: boolean }> {
+    return this.http.delete<{ deleted: boolean }>(`${this.url}/${id}`);
   }
 
   sendResetLink(id: string): Observable<void> {

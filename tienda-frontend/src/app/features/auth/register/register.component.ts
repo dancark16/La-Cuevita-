@@ -9,8 +9,15 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
+import { isPasswordValid, passwordChecks } from '../../../shared/util/password-policy';
 import { AuthShellComponent } from '../auth-shell/auth-shell.component';
 import { GoogleButtonComponent } from '../google-button/google-button.component';
+
+/** Las clientas necesitan una contraseña razonable: 8 caracteres, no solo números, nada obvio. */
+function reasonablePassword(control: AbstractControl): ValidationErrors | null {
+  const email = (control.parent?.get('email')?.value as string | undefined) ?? '';
+  return isPasswordValid(control.value as string, email, false) ? null : { weak: true };
+}
 
 function passwordsMatch(group: AbstractControl): ValidationErrors | null {
   return group.get('password')?.value === group.get('confirm')?.value ? null : { mismatch: true };
@@ -36,12 +43,18 @@ export class RegisterComponent {
   readonly form = this.fb.nonNullable.group(
     {
       email: ['', [Validators.required, Validators.email]],
-      password: ['', [Validators.required, Validators.minLength(8)]],
+      password: ['', [Validators.required, reasonablePassword]],
       confirm: ['', [Validators.required]],
       accept: [false, Validators.requiredTrue],
     },
     { validators: passwordsMatch }
   );
+
+  /** Lo primero que le falta a la contraseña, para decírselo con claridad. */
+  passwordProblem(): string {
+    const { email, password } = this.form.getRawValue();
+    return passwordChecks(password, email, false).find((check) => !check.ok)?.label ?? 'Elige otra contraseña';
+  }
 
   togglePassword(): void {
     this.showPassword.update((visible) => !visible);

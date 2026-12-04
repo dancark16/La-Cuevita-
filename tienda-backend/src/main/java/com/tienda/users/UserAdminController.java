@@ -42,6 +42,12 @@ public class UserAdminController {
         return service.update(id, request, principal.getUser().getId());
     }
 
+    /** Elimina la cuenta; si tiene pedidos solo la desactiva (deleted=false). */
+    @DeleteMapping("/{id}")
+    public java.util.Map<String, Boolean> delete(@PathVariable UUID id, @AuthenticationPrincipal CustomUserDetails principal) {
+        return java.util.Map.of("deleted", service.delete(id, principal.getUser().getId()));
+    }
+
     /** Envía un enlace para que la persona cree una contraseña nueva. */
     @PostMapping("/{id}/reset-link")
     @ResponseStatus(HttpStatus.ACCEPTED)

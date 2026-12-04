@@ -260,7 +260,12 @@
             <div class="field">
               <label class="field__label" for="ship-guide">Número de guía <span class="field__opt">(opcional)</span></label>
               <input id="ship-guide" class="field__input" [ngModel]="trackingNumber()" (ngModelChange)="trackingNumber.set($event)" maxlength="80" />
-              <span class="field__hint">La clienta lo verá en su pedido y en el correo, con el enlace para rastrearlo.</span>
+              <span class="field__hint">Escribe el número de este pedido. La clienta lo verá en su pedido y en el correo, con el enlace para rastrearlo.</span>
+            </div>
+            <div class="field">
+              <label class="field__label" for="ship-link">Enlace de rastreo <span class="field__opt">(opcional)</span></label>
+              <input id="ship-link" class="field__input" type="url" placeholder="https://..." [ngModel]="trackingUrl()" (ngModelChange)="trackingUrl.set($event)" maxlength="500" />
+              <span class="field__hint">No hace falta si el transportista ya tiene su enlace en Configuración: se arma solo con la guía. Úsalo si este pedido tiene un enlace propio.</span>
             </div>
           }
           <div class="field">

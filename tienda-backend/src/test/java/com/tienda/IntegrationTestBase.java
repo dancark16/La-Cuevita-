@@ -47,7 +47,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Base de las pruebas de punta a punta: levanta la aplicación completa (seguridad, JWT, Flyway)
  * contra la base «tienda_test» y llama a la API como lo haría la tienda.
- * La base de pruebas se crea sola la primera vez (usa el mismo PostgreSQL de desarrollo).
+ * La base de pruebas se crea sola y limpia en cada ejecución (usa el mismo PostgreSQL de desarrollo).
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -55,7 +55,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 public abstract class IntegrationTestBase {
 
     protected static final String ADMIN_EMAIL = "admin-test@lacuevita.test";
-    protected static final String ADMIN_PASSWORD = "AdminPrueba123";
+    protected static final String ADMIN_PASSWORD = "Prueba-Segura#2026";
     protected static final String CUSTOMER_PASSWORD = "ClientaPrueba123";
 
     private static final String HOST = env("POSTGRES_HOST", "localhost");
@@ -80,14 +80,22 @@ public abstract class IntegrationTestBase {
         return value == null || value.isBlank() ? fallback : value;
     }
 
-    private static void ensureDatabase() throws Exception {
+    private static boolean databasePrepared;
+
+    /**
+     * Cada ejecución empieza con la base de pruebas recién creada (se borra y se vuelve a crear una sola vez por
+     * ejecución). Así nunca quedan restos de una corrida anterior —cuentas, pedidos, bloqueos— que cambien el resultado.
+     */
+    private static synchronized void ensureDatabase() throws Exception {
+        if (databasePrepared) {
+            return;
+        }
         try (Connection c = DriverManager.getConnection("jdbc:postgresql://" + HOST + ":" + PORT + "/postgres", USER, PASSWORD);
              Statement s = c.createStatement()) {
-            var rs = s.executeQuery("SELECT 1 FROM pg_database WHERE datname = '" + TEST_DB + "'");
-            if (!rs.next()) {
-                s.execute("CREATE DATABASE " + TEST_DB);
-            }
+            s.execute("DROP DATABASE IF EXISTS " + TEST_DB + " WITH (FORCE)");
+            s.execute("CREATE DATABASE " + TEST_DB);
         }
+        databasePrepared = true;
     }
 
     @DynamicPropertySource

@@ -1,3 +1,4 @@
+import { superAdminGuard } from '../../core/auth/auth.guard';
 import { Routes } from '@angular/router';
 
 export const ADMIN_ROUTES: Routes = [
@@ -50,6 +51,7 @@ export const ADMIN_ROUTES: Routes = [
             {
                 path: 'usuarios',
                 title: 'Cuentas | La Cuevita',
+                canActivate: [superAdminGuard],
                 loadComponent: () =>
                     import('./users/users-page/users-page.component').then((m) => m.UsersPageComponent),
             },

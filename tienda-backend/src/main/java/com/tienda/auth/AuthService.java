@@ -37,6 +37,8 @@ public class AuthService {
             throw new EmailAlreadyInUseException(request.email());
         }
 
+        PasswordPolicy.require(request.password(), request.email(), false);
+
         Role role = roleRepository.findByName(DEFAULT_ROLE)
                 .orElseThrow(() -> new IllegalStateException("Rol por defecto no configurado: " + DEFAULT_ROLE));
 
@@ -120,6 +122,35 @@ public class AuthService {
                     rt.setRevoked(true);
                     refreshTokenRepository.save(rt);
                 });
+    }
+
+    /**
+     * Cambia la contraseña de quien ya inició sesión. Pide la actual (aunque alguien tenga la sesión abierta
+     * no puede cambiarla sin saberla), aplica la política de contraseñas y cierra las demás sesiones.
+     */
+    @Transactional
+    public AuthResponse changePassword(java.util.UUID userId, com.tienda.auth.dto.ChangePasswordRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalStateException("Usuario autenticado no encontrado"));
+
+        // Mismo freno que el ingreso: si alguien con la sesión robada prueba contraseñas, se bloquea
+        String attemptKey = "pwd:" + user.getEmail().toLowerCase();
+        loginAttempts.checkAllowed(attemptKey);
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            loginAttempts.recordFailure(attemptKey);
+            throw new IllegalArgumentException("La contraseña actual no es correcta.");
+        }
+        loginAttempts.reset(attemptKey);
+
+        if (request.currentPassword().equals(request.newPassword())) {
+            throw new IllegalArgumentException("La contraseña nueva debe ser distinta de la actual.");
+        }
+        PasswordPolicy.require(request.newPassword(), user.getEmail(), com.tienda.users.Roles.isPanel(user.getRole().getName()));
+
+        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        userRepository.save(user);
+        refreshTokenRepository.revokeAllByUserId(user.getId());
+        return issueTokens(user);
     }
 
     private AuthResponse issueTokens(User user) {

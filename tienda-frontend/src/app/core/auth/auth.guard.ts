@@ -20,3 +20,14 @@ export const adminGuard: CanActivateFn = () => {
   }
   return auth.isAdmin() ? true : router.createUrlTree(['/login']);
 };
+
+/** Solo el Super administrador (las cuentas). Un administrador normal vuelve al panel. */
+export const superAdminGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  if (!auth.isAuthenticated()) {
+    return router.createUrlTree(['/login']);
+  }
+  return auth.isSuperAdmin() ? true : router.createUrlTree(['/admin']);
+};

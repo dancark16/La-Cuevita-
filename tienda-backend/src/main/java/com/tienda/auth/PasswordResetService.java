@@ -74,6 +74,9 @@ public class PasswordResetService {
                 .filter(User::isEnabled)
                 .orElseThrow(() -> new IllegalArgumentException("El enlace no es válido o ya venció. Pide uno nuevo."));
 
+        // Si no cumple, falla antes de gastar el enlace: la persona puede volver a intentar con el mismo
+        PasswordPolicy.require(newPassword, user.getEmail(), com.tienda.users.Roles.isPanel(user.getRole().getName()));
+
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         userRepository.save(user);
         token.setUsedAt(Instant.now());

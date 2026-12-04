@@ -76,6 +76,7 @@ export class OrderDetailPageComponent implements OnDestroy {
   readonly carrierOptions = signal<SelectOption[]>([]);
   readonly carrierId = signal<string | null>(null);
   readonly trackingNumber = signal('');
+  readonly trackingUrl = signal('');
   readonly eventText = signal('');
   readonly eventNotify = signal(true);
   readonly noteAction = signal<NoteAction | null>(null);
@@ -255,6 +256,7 @@ export class OrderDetailPageComponent implements OnDestroy {
     this.noteText.set('');
     if (action === 'ship') {
       this.trackingNumber.set('');
+      this.trackingUrl.set('');
       this.carrierId.set(null);
       this.carriersApi.list().subscribe({
         next: (list: Carrier[]) =>
@@ -291,6 +293,7 @@ export class OrderDetailPageComponent implements OnDestroy {
           ? this.api.ship(order.id, {
               carrierId: this.carrierId(),
               trackingNumber: this.trackingNumber().trim() || null,
+              trackingUrl: this.trackingUrl().trim() || null,
               note: note || null,
             })
           : this.api.cancel(order.id, note);

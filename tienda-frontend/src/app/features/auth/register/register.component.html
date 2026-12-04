@@ -49,7 +49,7 @@
         </button>
       </div>
       @if (form.controls.password.touched && form.controls.password.invalid) {
-        <span class="field__error">Mínimo 8 caracteres</span>
+        <span class="field__error">{{ passwordProblem() }}</span>
       }
     </div>
 

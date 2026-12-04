@@ -24,6 +24,7 @@ export type OrderStats = Record<OrderStatus, number>;
 export interface ShipPayload {
   carrierId: string | null;
   trackingNumber: string | null;
+  trackingUrl: string | null;
   note: string | null;
 }
 

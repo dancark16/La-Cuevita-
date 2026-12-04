@@ -2,7 +2,7 @@
 app:
   bootstrap:
     admin-email: admin-test@lacuevita.test
-    admin-password: AdminPrueba123
+    admin-password: Prueba-Segura#2026
   security:
     auth-ip-max: 100000
   storage:

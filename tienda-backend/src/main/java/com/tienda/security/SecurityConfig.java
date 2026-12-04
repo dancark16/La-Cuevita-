@@ -74,11 +74,12 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/categories/**", "/api/products/**", "/api/sizes/**", "/api/colors/**", "/api/variants/**", "/api/inventory/*", "/api/store/**", "/api/files/**", "/api/payment-info").permitAll()
-                .requestMatchers("/api/categories/**", "/api/products/**", "/api/sizes/**", "/api/colors/**", "/api/variants/**", "/api/inventory/**").hasRole("ADMIN")
-                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/orders/*/invoice/retry").hasRole("ADMIN")
-                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/orders/*/pay").hasRole("ADMIN")
-                .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/categories/**", "/api/products/**", "/api/sizes/**", "/api/colors/**", "/api/variants/**", "/api/inventory/**").hasAnyRole("ADMIN", "SUPERADMIN")
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/orders/*/invoice/retry").hasAnyRole("ADMIN", "SUPERADMIN")
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/orders/*/pay").hasAnyRole("ADMIN", "SUPERADMIN")
+                // Las cuentas (crear, dar o quitar acceso, desactivar) son solo del super administrador
+                .requestMatchers("/api/admin/users/**").hasRole("SUPERADMIN")
+                .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPERADMIN")
                 .anyRequest().authenticated())
                 .authenticationProvider(authenticationProvider())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

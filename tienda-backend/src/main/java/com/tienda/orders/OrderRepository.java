@@ -12,6 +12,10 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
 
     long countByCouponId(UUID couponId);
 
+    /** ¿Esta cuenta hizo pedidos? Si sí, no se puede borrar: los pedidos y facturas se conservan. */
+    @org.springframework.data.jpa.repository.Query("SELECT COUNT(o) > 0 FROM Order o WHERE o.customer.user.id = :userId")
+    boolean existsByCustomerUser(@org.springframework.data.repository.query.Param("userId") UUID userId);
+
     @org.springframework.data.jpa.repository.Query(value = "SELECT nextval('order_number_seq')", nativeQuery = true)
     long nextOrderNumber();
 

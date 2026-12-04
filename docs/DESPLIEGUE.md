@@ -42,7 +42,14 @@ docker compose up -d --build
 docker compose ps        # todos deben quedar «Up» y backend «healthy»
 ```
 
-El backend crea las tablas y el administrador (`ADMIN_EMAIL` / `ADMIN_PASSWORD`) la primera vez.
+El backend crea las tablas y el **Super administrador** (`ADMIN_EMAIL` / `ADMIN_PASSWORD`) la primera vez.
+La clave debe tener 12 o más caracteres con mayúscula, minúscula, número y símbolo; si no los cumple, la cuenta no se crea
+y el motivo queda en el registro del backend (`docker compose logs backend`). **Después del primer arranque borra la línea
+`ADMIN_PASSWORD` de `.env`**: la cuenta sigue existiendo y la clave ya no queda escrita en el servidor.
+
+Tipos de cuenta: el **Super administrador** hace todo, incluidas las *Cuentas*; los **Administradores** que él cree usan
+todo el panel menos *Cuentas*; las **Clientas** solo compran. Cada persona puede cambiar su contraseña desde el panel
+(botón *Contraseña*) o desde el menú de su cuenta en la tienda.
 La tienda ya responde en `http://TU_DOMINIO`.
 
 ## 3. Activar HTTPS
@@ -121,6 +128,7 @@ docker compose down                 # apaga todo (los datos se conservan en los 
 
 - [ ] `DOMAIN` y HTTPS funcionando, y `COOKIE_SECURE=true`.
 - [ ] Claves propias en `JWT_SECRET`, `POSTGRES_PASSWORD` y `ADMIN_PASSWORD` (el backend no arranca con las de ejemplo).
+- [ ] Entraste como Super administrador, cambiaste la contraseña desde el panel y borraste `ADMIN_PASSWORD` del `.env`.
 - [ ] `ORDERS_ALLOW_DELETE=false`.
 - [ ] Correo configurado y probado con «Enviar por correo» en un pedido.
 - [ ] Google Login con el dominio autorizado.

@@ -38,9 +38,20 @@ export class UsersPageComponent implements OnInit {
 
   readonly roleOptions: SelectOption[] = [
     { value: null, label: 'Todos los tipos' },
+    { value: 'SUPERADMIN', label: 'Super administradores' },
     { value: 'ADMIN', label: 'Administradores' },
     { value: 'CUSTOMER', label: 'Clientes' },
   ];
+
+  /** Nombre del tipo de cuenta tal como se muestra en la lista. */
+  roleLabel(role: string): string {
+    return role === 'SUPERADMIN' ? 'Super administrador' : role === 'ADMIN' ? 'Administrador' : 'Cliente';
+  }
+
+  /** Un Administrador o una Clienta pueden subir o bajar de nivel desde aquí; el Super administrador no. */
+  canToggleAccess(user: AdminUser): boolean {
+    return !this.isMe(user) && user.role !== 'SUPERADMIN';
+  }
 
   readonly totalPages = computed(() => Math.max(1, Math.ceil(this.total() / PAGE_SIZE)));
   readonly from = computed(() => (this.total() === 0 ? 0 : this.pageIndex() * PAGE_SIZE + 1));
@@ -72,11 +83,11 @@ export class UsersPageComponent implements OnInit {
   }
 
   toggleRole(user: AdminUser): void {
-    const makeAdmin = user.role !== 'ADMIN';
+    const makeAdmin = user.role === 'CUSTOMER';
     confirmAction(this.dialog, {
       title: makeAdmin ? 'Dar acceso al panel' : 'Quitar acceso al panel',
       message: makeAdmin
-        ? `${user.email} podrá ver y cambiar productos, pedidos, configuración y cuentas.`
+        ? `${user.email} podrá ver y cambiar productos, pedidos y configuración. No podrá manejar las cuentas.`
         : `${user.email} dejará de poder entrar al panel de administración. Podrá seguir comprando en la tienda.`,
       confirmLabel: makeAdmin ? 'Sí, dar acceso' : 'Quitar acceso',
       tone: makeAdmin ? 'default' : 'danger',
@@ -111,6 +122,28 @@ export class UsersPageComponent implements OnInit {
       .subscribe({
         next: () => {
           this.notify.success(disable ? 'Cuenta desactivada' : 'Cuenta activada');
+          this.load();
+        },
+        error: (error) => this.notify.error(httpErrorMessage(error)),
+      });
+  }
+
+  remove(user: AdminUser): void {
+    confirmAction(this.dialog, {
+      title: 'Eliminar cuenta',
+      message: `¿Eliminar la cuenta de ${user.email}? Se borra para siempre y no se puede deshacer. Si ya hizo pedidos no se borra: queda desactivada para conservar el historial de ventas y las facturas.`,
+      confirmLabel: 'Eliminar',
+      tone: 'danger',
+    })
+      .pipe(
+        filter(Boolean),
+        switchMap(() => this.api.delete(user.id))
+      )
+      .subscribe({
+        next: ({ deleted }) => {
+          this.notify.success(
+            deleted ? 'Cuenta eliminada' : 'La cuenta tiene pedidos: no se borró, quedó desactivada para conservar su historial'
+          );
           this.load();
         },
         error: (error) => this.notify.error(httpErrorMessage(error)),

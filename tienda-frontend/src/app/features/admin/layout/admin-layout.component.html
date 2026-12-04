@@ -7,7 +7,7 @@
     </a>
 
     <nav class="sidebar__nav" aria-label="Administración">
-      @for (item of navItems; track item.route) {
+      @for (item of visibleItems(); track item.route) {
         <a
           [routerLink]="item.route"
           routerLinkActive="is-active"
@@ -41,7 +41,12 @@
       <div class="topbar__user">
         <span class="topbar__avatar" aria-hidden="true">{{ user()?.email?.charAt(0)?.toUpperCase() }}</span>
         <span class="topbar__email">{{ user()?.email }}</span>
+        <span class="topbar__role">{{ roleLabel() }}</span>
       </div>
+      <button type="button" class="topbar__logout" (click)="changePasswordOpen.set(true)">
+        <span class="material-icons" aria-hidden="true">lock</span>
+        <span class="topbar__logout-text">Contraseña</span>
+      </button>
       <button type="button" class="topbar__logout" (click)="logout()">
         <span class="material-icons" aria-hidden="true">logout</span>
         <span class="topbar__logout-text">Cerrar sesión</span>
@@ -53,3 +58,7 @@
     </main>
   </div>
 </div>
+
+@if (changePasswordOpen()) {
+  <app-change-password-modal (closed)="changePasswordOpen.set(false)" />
+}

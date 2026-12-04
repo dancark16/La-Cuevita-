@@ -1,7 +1,7 @@
 <app-modal
   icon="person_add"
   title="Nueva cuenta"
-  subtitle="Para sumar a alguien al equipo. Después puede cambiar su contraseña desde «Olvidé mi contraseña»."
+  subtitle="Crea la cuenta con una contraseña segura y luego envíale el enlace para que ponga la suya."
   (closed)="cancelled.emit()"
 >
   <form class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
@@ -24,24 +24,28 @@
     <div class="field">
       <label class="field__label" for="user-password">Contraseña inicial</label>
       <div class="pw">
-        <input
-          id="user-password"
-          class="field__input"
-          [class.field__input--invalid]="form.controls.password.touched && form.controls.password.invalid"
-          [type]="showPassword() ? 'text' : 'password'"
-          formControlName="password"
-          autocomplete="new-password"
-        />
-        <button type="button" class="pw__btn" (click)="showPassword.set(!showPassword())" [attr.aria-label]="showPassword() ? 'Ocultar' : 'Mostrar'">
-          <span class="material-icons" aria-hidden="true">{{ showPassword() ? 'visibility' : 'visibility_off' }}</span>
-        </button>
+        <div class="pw__field">
+          <input
+            id="user-password"
+            class="field__input"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="new-password"
+          />
+          <button type="button" class="pw__btn" (click)="showPassword.set(!showPassword())" [attr.aria-label]="showPassword() ? 'Ocultar' : 'Mostrar'">
+            <span class="material-icons" aria-hidden="true">{{ showPassword() ? 'visibility' : 'visibility_off' }}</span>
+          </button>
+        </div>
         <button type="button" class="button button--outline pw__gen" (click)="generate()">Generar</button>
       </div>
-      @if (form.controls.password.touched && form.controls.password.invalid) {
-        <span class="field__error">Mínimo 10 caracteres</span>
-      } @else {
-        <span class="field__hint">Mínimo 10 caracteres. Compártela con la persona por un medio seguro.</span>
-      }
+      <ul class="checks" aria-label="Requisitos de la contraseña">
+        @for (check of checks(); track check.label) {
+          <li class="checks__item" [class.checks__item--ok]="check.ok">
+            <span class="material-icons" aria-hidden="true">{{ check.ok ? 'check_circle' : 'radio_button_unchecked' }}</span>
+            {{ check.label }}
+          </li>
+        }
+      </ul>
     </div>
 
     <div class="field">

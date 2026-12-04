@@ -19,9 +19,10 @@
   gap: 1rem;
   margin-top: 1.5rem;
 
+  // Dos tarjetas por fila, alineadas arriba y abajo: Contacto | Cuentas, y Facturación | Transportistas
   @include m.up(xl) {
-    grid-template-columns: 1fr 1.2fr;
-    align-items: start;
+    grid-template-columns: 1fr 1fr;
+    align-items: stretch;
   }
 }
 
@@ -157,12 +158,6 @@
 
 .account__main {
   flex: 1;
-}
-
-.billing__title {
-  margin-top: 1.75rem;
-  padding-top: 1.5rem;
-  border-top: 1px dashed #b7d5ea;
 }
 
 .billing__hint {

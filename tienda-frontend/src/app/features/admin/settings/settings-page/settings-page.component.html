@@ -36,8 +36,59 @@
         </button>
       </div>
     </form>
+  </section>
 
-    <h2 class="card__title billing__title"><span class="slash" aria-hidden="true">/</span>Datos de facturación</h2>
+  <section class="card">
+    <header class="card__head">
+      <h2 class="card__title"><span class="slash" aria-hidden="true">/</span>Cuentas para transferencias</h2>
+      <button type="button" class="button button--outline button--small" (click)="openModal(null)">
+        <span class="material-icons" aria-hidden="true">add</span>
+        Agregar cuenta
+      </button>
+    </header>
+
+    @if (loading()) {
+      <p class="empty">Cargando...</p>
+    } @else if (accounts().length === 0) {
+      <p class="empty">
+        Todavía no hay cuentas. Agrega al menos una para que tus clientas sepan a dónde transferir.
+      </p>
+    } @else {
+      <ul class="accounts">
+        @for (account of accounts(); track account.id) {
+          <li class="account" [class.account--off]="!account.active">
+            @if (logoOf(account.bankName); as logo) {
+              <img class="account__logo" [src]="logo.src" [style.background]="logo.background" alt="" />
+            }
+            <div class="account__main">
+              <p class="account__bank">
+                {{ account.bankName }}
+                <span class="account__type">{{ account.accountType }}</span>
+                @if (!account.active) {
+                  <span class="account__hidden">Oculta</span>
+                }
+              </p>
+              <p class="account__number">{{ account.accountNumber }}</p>
+              <p class="account__holder">
+                {{ account.holder }}@if (account.holderId) { · {{ account.holderId }} }
+              </p>
+            </div>
+            <div class="account__actions">
+              <button type="button" class="icon-btn" aria-label="Editar cuenta" (click)="openModal(account)">
+                <span class="material-icons" aria-hidden="true">edit</span>
+              </button>
+              <button type="button" class="icon-btn icon-btn--danger" aria-label="Eliminar cuenta" (click)="remove(account)">
+                <span class="material-icons" aria-hidden="true">delete_outline</span>
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <section class="card">
+    <h2 class="card__title"><span class="slash" aria-hidden="true">/</span>Datos de facturación</h2>
     <p class="field__hint billing__hint">Salen en la factura que recibe tu clienta. Si aún no los tienes, déjalos vacíos.</p>
     <form class="form" [formGroup]="billingForm" (ngSubmit)="saveBilling()">
       <div class="field">
@@ -90,54 +141,6 @@
 
   <section class="card">
     <header class="card__head">
-      <h2 class="card__title"><span class="slash" aria-hidden="true">/</span>Cuentas para transferencias</h2>
-      <button type="button" class="button button--outline button--small" (click)="openModal(null)">
-        <span class="material-icons" aria-hidden="true">add</span>
-        Agregar cuenta
-      </button>
-    </header>
-
-    @if (loading()) {
-      <p class="empty">Cargando...</p>
-    } @else if (accounts().length === 0) {
-      <p class="empty">
-        Todavía no hay cuentas. Agrega al menos una para que tus clientas sepan a dónde transferir.
-      </p>
-    } @else {
-      <ul class="accounts">
-        @for (account of accounts(); track account.id) {
-          <li class="account" [class.account--off]="!account.active">
-            @if (logoOf(account.bankName); as logo) {
-              <img class="account__logo" [src]="logo.src" [style.background]="logo.background" alt="" />
-            }
-            <div class="account__main">
-              <p class="account__bank">
-                {{ account.bankName }}
-                <span class="account__type">{{ account.accountType }}</span>
-                @if (!account.active) {
-                  <span class="account__hidden">Oculta</span>
-                }
-              </p>
-              <p class="account__number">{{ account.accountNumber }}</p>
-              <p class="account__holder">
-                {{ account.holder }}@if (account.holderId) { · {{ account.holderId }} }
-              </p>
-            </div>
-            <div class="account__actions">
-              <button type="button" class="icon-btn" aria-label="Editar cuenta" (click)="openModal(account)">
-                <span class="material-icons" aria-hidden="true">edit</span>
-              </button>
-              <button type="button" class="icon-btn icon-btn--danger" aria-label="Eliminar cuenta" (click)="remove(account)">
-                <span class="material-icons" aria-hidden="true">delete_outline</span>
-              </button>
-            </div>
-          </li>
-        }
-      </ul>
-    }
-  </section>
-  <section class="card">
-    <header class="card__head">
       <h2 class="card__title"><span class="slash" aria-hidden="true">/</span>Transportistas</h2>
       <button type="button" class="button button--outline button--small" (click)="openCarrier(null)">
         <span class="material-icons" aria-hidden="true">add</span>
@@ -145,7 +148,7 @@
       </button>
     </header>
     <p class="field__hint carriers__hint">
-      Con qué envías tus pedidos. Pon el enlace de rastreo de cada uno y tus clientas podrán seguir su paquete desde su pedido.
+      Con qué envías tus pedidos. Aquí pones una sola vez el enlace general de rastreo de cada uno; el número de guía lo escribes en cada pedido al marcarlo como enviado y el enlace se arma solo.
     </p>
     @if (carriers().length === 0) {
       <p class="empty">Todavía no hay transportistas.</p>

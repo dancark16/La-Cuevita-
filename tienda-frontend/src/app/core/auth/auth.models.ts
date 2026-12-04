@@ -9,7 +9,8 @@ export interface AccessTokenResponse {
   expiresIn: number;
 }
 
-export type UserRole = 'ADMIN' | 'CUSTOMER';
+/** SUPERADMIN: todo el panel y las cuentas. ADMIN: todo el panel menos las cuentas. CUSTOMER: solo compra. */
+export type UserRole = 'SUPERADMIN' | 'ADMIN' | 'CUSTOMER';
 
 export interface SessionUser {
   email: string;

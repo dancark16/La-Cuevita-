@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Crea el administrador inicial en una instalación nueva.
+ * Crea el super administrador inicial en una instalación nueva.
  * Solo actúa si defines ADMIN_EMAIL y ADMIN_PASSWORD y ese correo aún no existe.
  * La contraseña no se vuelve a leer ni se cambia en los arranques siguientes.
  */
@@ -22,8 +22,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 @RequiredArgsConstructor
 public class AdminBootstrap implements ApplicationRunner {
-
-    private static final int MIN_PASSWORD = 10;
 
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
@@ -45,12 +43,13 @@ public class AdminBootstrap implements ApplicationRunner {
         if (userRepository.existsByEmail(normalized)) {
             return;
         }
-        if (password.length() < MIN_PASSWORD) {
-            log.warn("ADMIN_PASSWORD debe tener al menos {} caracteres: no se creó el administrador", MIN_PASSWORD);
+        java.util.List<String> problems = PasswordPolicy.problems(password, normalized, true);
+        if (!problems.isEmpty()) {
+            log.warn("ADMIN_PASSWORD no es segura ({}): no se creó el administrador", String.join("; ", problems));
             return;
         }
-        Role admin = roleRepository.findByName("ADMIN")
-                .orElseThrow(() -> new IllegalStateException("No existe el rol ADMIN"));
+        Role admin = roleRepository.findByName(com.tienda.users.Roles.SUPERADMIN)
+                .orElseThrow(() -> new IllegalStateException("No existe el rol SUPERADMIN"));
         userRepository.save(User.builder()
                 .role(admin)
                 .email(normalized)

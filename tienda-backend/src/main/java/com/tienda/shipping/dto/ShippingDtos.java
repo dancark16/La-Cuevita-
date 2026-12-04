@@ -26,6 +26,8 @@ public final class ShippingDtos {
     public record ShipRequest(
             UUID carrierId,
             @Size(max = 80) String trackingNumber,
+            /** Enlace de rastreo propio de este pedido (opcional): si viene, manda sobre el enlace general del transportista. */
+            @Size(max = 500) @jakarta.validation.constraints.Pattern(regexp = "^(https?://[^ ]+)?$", message = "El enlace de rastreo debe empezar con http:// o https://") String trackingUrl,
             @Size(max = 500) String note
     ) {
     }

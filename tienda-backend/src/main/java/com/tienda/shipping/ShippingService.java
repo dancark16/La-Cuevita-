@@ -30,7 +30,9 @@ public class ShippingService {
 
         order.setCarrierName(carrier != null ? carrier.getName() : null);
         order.setTrackingNumber(guide);
-        order.setTrackingUrl(carrier != null ? buildUrl(carrier.getTrackingUrl(), guide) : null);
+        // Un enlace escrito en este pedido manda; si no hay, se arma con el enlace general del transportista y la guía
+        String ownLink = request.trackingUrl() == null || request.trackingUrl().isBlank() ? null : request.trackingUrl().trim();
+        order.setTrackingUrl(ownLink != null ? ownLink : carrier != null ? buildUrl(carrier.getTrackingUrl(), guide) : null);
 
         String text = "Tu pedido salió de la tienda";
         if (carrier != null) {

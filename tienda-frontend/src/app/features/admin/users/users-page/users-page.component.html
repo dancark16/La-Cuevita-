@@ -45,8 +45,8 @@
               </div>
             </td>
             <td>
-              <span class="role" [class.role--admin]="user.role === 'ADMIN'">
-                {{ user.role === 'ADMIN' ? 'Administrador' : 'Cliente' }}
+              <span class="role" [class.role--admin]="user.role !== 'CUSTOMER'">
+                {{ roleLabel(user.role) }}
               </span>
             </td>
             <td>
@@ -60,7 +60,7 @@
                 <button type="button" class="icon-btn" title="Enviar enlace para cambiar la contraseña" aria-label="Enviar enlace de contraseña" (click)="sendLink(user)">
                   <span class="material-icons" aria-hidden="true">forward_to_inbox</span>
                 </button>
-                @if (!isMe(user)) {
+                @if (canToggleAccess(user)) {
                   <button
                     type="button"
                     class="icon-btn"
@@ -70,6 +70,8 @@
                   >
                     <span class="material-icons" aria-hidden="true">{{ user.role === 'ADMIN' ? 'admin_panel_settings' : 'verified_user' }}</span>
                   </button>
+                }
+                @if (!isMe(user)) {
                   <button
                     type="button"
                     class="icon-btn"
@@ -79,6 +81,15 @@
                     (click)="toggleEnabled(user)"
                   >
                     <span class="material-icons" aria-hidden="true">{{ user.enabled ? 'block' : 'check_circle' }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="icon-btn icon-btn--danger"
+                    title="Eliminar cuenta"
+                    aria-label="Eliminar cuenta"
+                    (click)="remove(user)"
+                  >
+                    <span class="material-icons" aria-hidden="true">delete_outline</span>
                   </button>
                 }
               </div>

@@ -33,7 +33,7 @@ No incluye clientas, pedidos, comprobantes de pago, cuentas bancarias ni usuario
 |---|---|---|
 | `POSTGRES_PASSWORD` | Clave de la base de datos | Sí |
 | `JWT_SECRET` | Clave para firmar las sesiones (mínimo 32 caracteres, única) | Sí |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Crean el administrador la primera vez (clave de 10 caracteres o más) | Sí, en la primera instalación |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Crean el Super administrador la primera vez (clave de 12 o más con mayúscula, minúscula, número y símbolo) | Sí, en la primera instalación; luego borra `ADMIN_PASSWORD` |
 | `UPLOAD_DIR` | Carpeta de fotos (hay que respaldarla) | No (`uploads`) |
 | `FRONTEND_URL` | Dirección pública de la tienda, para los botones de los correos | En producción |
 | `CORS_ORIGINS` | Orígenes del frontend si no está en el mismo dominio | No |

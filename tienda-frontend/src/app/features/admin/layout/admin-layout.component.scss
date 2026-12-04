@@ -193,6 +193,20 @@ $sidebar-width: 16rem;
   }
 }
 
+.topbar__role {
+  display: none;
+  padding: 0.1875rem 0.625rem;
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 18%);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+
+  @include m.up(lg) {
+    display: inline;
+  }
+}
+
 .topbar__logout {
   display: inline-flex;
   align-items: center;

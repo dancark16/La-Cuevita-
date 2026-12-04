@@ -204,6 +204,6 @@ public class OrderService {
     }
 
     private boolean isAdmin(User user) {
-        return "ADMIN".equals(user.getRole().getName());
+        return com.tienda.users.Roles.isPanel(user.getRole().getName());
     }
 }

@@ -2,6 +2,7 @@ import { Component, ElementRef, HostListener, computed, inject, signal } from '@
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { ChangePasswordModalComponent } from '../../../../shared/components/change-password/change-password-modal.component';
 import { CartService } from '../../cart/cart.service';
 import { StoreApiService } from '../../data/store-api.service';
 import { StoreCategory } from '../../data/store.models';
@@ -10,7 +11,7 @@ import { BrandLogoComponent } from '../brand-logo/brand-logo.component';
 @Component({
   selector: 'app-store-header',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, BrandLogoComponent],
+  imports: [RouterLink, RouterLinkActive, BrandLogoComponent, ChangePasswordModalComponent],
   templateUrl: './store-header.component.html',
   styleUrl: './store-header.component.scss',
 })
@@ -33,6 +34,11 @@ export class StoreHeaderComponent {
   readonly menuOpen = signal(false);
 
   readonly accountMenuOpen = signal(false);
+  readonly changePasswordOpen = signal(false);
+
+  readonly roleLabel = computed(() =>
+    this.auth.isSuperAdmin() ? 'Super administrador' : this.auth.isAdmin() ? 'Administrador' : 'Cliente'
+  );
 
   search(event: Event, term: string): void {
     event.preventDefault();
