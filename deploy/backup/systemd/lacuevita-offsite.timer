@@ -1,0 +1,12 @@
+[Unit]
+Description=La Cuevita: copia cifrada fuera del servidor, todos los días
+
+[Timer]
+# 40 minutos después de la copia local (03:00 hora de Ecuador)
+OnCalendar=*-*-* 03:40:00 America/Guayaquil
+# Si el servidor estaba apagado a esa hora, la hace al encender
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

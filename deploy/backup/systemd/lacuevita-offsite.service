@@ -1,0 +1,11 @@
+[Unit]
+Description=La Cuevita: copia cifrada fuera del servidor
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/lacuevita-offsite
+# La copia puede tardar si hay muchas fotos nuevas
+TimeoutStartSec=2h
+Nice=10

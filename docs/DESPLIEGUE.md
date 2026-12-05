@@ -84,11 +84,42 @@ Si el cliente va a cargarlo todo desde el panel, no hace falta.
 El servicio `backup` guarda cada día (03:00 hora de Ecuador) la base de datos y la carpeta de fotos y comprobantes
 en `./backups`, y borra las de más de 14 días (`BACKUP_KEEP_DAYS`).
 
-**Una copia que está en el mismo servidor no te protege si el servidor se pierde.** Copia `./backups` a otro lugar
-cada día, por ejemplo con `rsync` o `rclone` hacia otro servidor o un almacenamiento en la nube, y activa los
-*snapshots* del proveedor del servidor.
+**Una copia que está en el mismo servidor no te protege si el servidor se pierde.** Por eso, además, cada día se envía
+una copia **cifrada** a un almacenamiento externo (Cloudflare R2, que da 10 GB gratis, u otro compatible con S3).
 
-Hacer una copia ahora mismo:
+### Copia cifrada fuera del servidor
+
+Se configura **una sola vez** en el servidor:
+
+1. En Cloudflare: *R2 Object Storage* → crea un bucket (por ejemplo `lacuevita-backups`) → *Manage R2 API Tokens* → crea un
+   token con permiso *Object Read & Write* limitado a ese bucket. Anota el *Access Key ID*, el *Secret Access Key* y el
+   *endpoint* (`https://XXXX.r2.cloudflarestorage.com`).
+2. En el servidor: `bash /opt/lacuevita/deploy/backup/offsite-setup.sh`. Te pregunta esos datos (la llave secreta no se ve
+   al escribirla), genera las claves de cifrado, prueba que todo funciona y programa la copia diaria a las 03:40 (hora de Ecuador).
+3. **Guarda en tu gestor de contraseñas las dos claves de cifrado que muestra al final** (y bórralas del servidor con
+   `shred -u /root/lacuevita-claves-cifrado.txt`). **Sin ellas, las copias de afuera no se pueden recuperar.**
+
+Qué se envía: cada `db-*.dump` nuevo (se guardan 30 días) y un espejo de las fotos y comprobantes. Lo que se borre o
+cambie en el servidor queda 30 días en una carpeta de historial, para poder recuperarlo si fue un error. Todo sale
+cifrado (nombres de archivo incluidos): ni el proveedor de almacenamiento puede leerlo.
+
+Comandos útiles:
+
+```bash
+systemctl start lacuevita-offsite.service            # hacer la copia externa ahora mismo
+tail -20 /var/log/lacuevita-offsite.log              # ver cómo salió
+systemctl list-timers lacuevita-offsite.timer        # cuándo es la próxima
+rclone lsl r2crypt:db                                # ver las copias de base de datos que hay afuera
+```
+
+**Recuperar en un servidor nuevo:** instala rclone y corre otra vez `offsite-setup.sh`; cuando pregunte si es una
+recuperación, responde `s` y pega las dos claves de cifrado. Luego baja la copia que quieras con
+`rclone copy r2crypt:db/db-AAAAMMDD-HHMMSS.dump /opt/lacuevita/backups/` y restáurala como se explica más abajo. Las
+fotos se bajan con `rclone copy r2crypt:uploads /ruta/destino`.
+
+Además conviene activar los *snapshots* del proveedor del servidor.
+
+Hacer una copia local ahora mismo:
 
 ```bash
 docker compose exec backup sh /scripts/backup.sh
