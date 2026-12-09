@@ -591,11 +591,16 @@
     gap: 0.625rem;
   }
 
+  // La barra inferior cubre carrito e ingreso; el menú de la cuenta (panel, cambiar de cuenta,
+  // cerrar sesión) solo existe aquí arriba, por eso .account NO se oculta.
   .header__burger,
   .header__search-link,
-  .header__actions .icon-button,
-  .account {
+  .header__actions > .icon-button {
     display: none;
+  }
+
+  .account {
+    flex: none;
   }
 
   .header__brand {
@@ -610,6 +615,8 @@
 
   .search {
     display: block;
+    flex: 1;
+    min-width: 0;
     width: 100%;
   }
 
