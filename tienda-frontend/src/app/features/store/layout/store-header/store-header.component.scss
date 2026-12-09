@@ -603,6 +603,23 @@
     flex: none;
   }
 
+  // Con el celular acostado el menú no cabe: se desplaza por dentro, sin quedar bajo la barra inferior
+  .account__menu {
+    display: flex;
+    flex-direction: column;
+    width: min(17rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 9.5rem);
+  }
+
+  .account__list {
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .account__item {
+    flex: none;
+  }
+
   .header__brand {
     flex: none;
     margin-right: 0;

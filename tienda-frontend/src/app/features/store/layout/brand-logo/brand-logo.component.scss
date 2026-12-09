@@ -33,3 +33,19 @@
     font-size: 1.125rem;
   }
 }
+
+// Pantallas muy angostas: logo un poco más chico para que el buscador siga siendo usable
+@media (max-width: 22.49rem) {
+  .logo {
+    gap: 0.375rem;
+  }
+
+  .logo__crown {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .logo__text {
+    font-size: 0.9375rem;
+  }
+}
