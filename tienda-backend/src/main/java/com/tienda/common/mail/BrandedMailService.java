@@ -41,12 +41,21 @@ public class BrandedMailService {
             }
             helper.setTo(to);
             helper.setSubject(subject);
-            helper.setText(html(title, intro, buttonLabel, buttonUrl, footer), true);
+            // Con versión de texto además del HTML: los filtros de spam desconfían de los correos solo-HTML
+            helper.setText(plain(title, intro, buttonUrl, footer), html(title, intro, buttonLabel, buttonUrl, footer));
             helper.addInline("logo", new ClassPathResource("brand/logo-light.png"), "image/png");
             mailSender.getObject().send(message);
         } catch (Exception e) {
             throw new IllegalStateException("No se pudo enviar el correo: " + e.getMessage(), e);
         }
+    }
+
+    private static String plain(String title, String intro, String buttonUrl, String footer) {
+        StringBuilder text = new StringBuilder(title == null ? "" : title).append("\n\n").append(intro == null ? "" : intro);
+        if (buttonUrl != null) {
+            text.append("\n\nAbre este enlace:\n").append(buttonUrl);
+        }
+        return text.append("\n\n").append(footer == null ? "La Cuevita" : footer).append('\n').toString();
     }
 
     private static String html(String title, String intro, String buttonLabel, String buttonUrl, String footer) {
