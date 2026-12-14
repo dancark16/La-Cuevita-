@@ -14,11 +14,12 @@ import {
 import { bankLogo } from '../../../../shared/util/bank-logo';
 import { OrderApiService } from '../order-api.service';
 import { Order } from '../../../../shared/models/order.model';
+import { SpamNoticeComponent } from '../../../../shared/components/spam-notice/spam-notice.component';
 
 @Component({
   selector: 'app-order-page',
   standalone: true,
-  imports: [RouterLink, CurrencyPipe, DatePipe],
+  imports: [SpamNoticeComponent, RouterLink, CurrencyPipe, DatePipe],
   templateUrl: './order-page.component.html',
   styleUrl: './order-page.component.scss',
 })

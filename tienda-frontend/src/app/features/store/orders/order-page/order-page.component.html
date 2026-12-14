@@ -51,6 +51,7 @@
             <p>Estamos preparando tu pedido y te escribiremos por WhatsApp para coordinar el envío.</p>
           </div>
         </div>
+        <app-spam-notice class="spam-notice">Te enviamos el comprobante de tu compra al correo de tu cuenta.</app-spam-notice>
       }
       @if (o.status === 'SHIPPED') {
         <div class="banner">
@@ -60,6 +61,7 @@
             <p>Sigue tu paquete aquí abajo. Cualquier duda, escríbenos por WhatsApp.</p>
           </div>
         </div>
+        <app-spam-notice class="spam-notice">Te avisamos del envío al correo de tu cuenta.</app-spam-notice>
       }
       @if (o.status === 'DELIVERED') {
         <div class="banner banner--ok">
@@ -132,6 +134,10 @@
                   <span class="material-icons" aria-hidden="true">check_circle</span>
                   Recibimos tu comprobante el {{ o.receiptUploadedAt | date: "d/MM 'a las' HH:mm" }}. Lo estamos revisando.
                 </p>
+              }
+
+              @if (o.hasReceipt) {
+                <app-spam-notice class="spam-notice">Cuando confirmemos tu pago te llegará el comprobante a tu correo.</app-spam-notice>
               }
 
               <label

@@ -152,7 +152,7 @@ export class UsersPageComponent implements OnInit {
 
   sendLink(user: AdminUser): void {
     this.api.sendResetLink(user.id).subscribe({
-      next: () => this.notify.success(`Enlace enviado a ${user.email}`),
+      next: () => this.notify.success(`Enlace enviado a ${user.email}. Avísale que revise también su carpeta de SPAM.`),
       error: (error) => this.notify.error(httpErrorMessage(error)),
     });
   }

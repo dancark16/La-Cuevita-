@@ -191,7 +191,7 @@ export class OrderDetailPageComponent implements OnDestroy {
     this.invoices.sendByEmail(order.id).subscribe({
       next: () => {
         this.invoiceBusy.set(false);
-        this.notify.success(`Factura enviada a ${order.customerEmail}`);
+        this.notify.success(`Factura enviada a ${order.customerEmail}. Avísale que revise también su carpeta de SPAM.`);
       },
       error: (error) => {
         this.invoiceBusy.set(false);
