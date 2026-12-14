@@ -1,25 +1,37 @@
 package com.tienda.invoices;
 
+import com.tienda.common.mail.EmailLayout;
 import com.tienda.orders.Order;
+import com.tienda.orders.OrderItem;
 import com.tienda.orders.OrderRepository;
+import com.tienda.settings.StoreSettings;
+import com.tienda.settings.StoreSettingsRepository;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.util.Locale;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Envía la factura por correo a la clienta: un mensaje con el diseño de La Cuevita y el PDF adjunto.
@@ -30,16 +42,24 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class InvoiceEmailService {
 
+    private static final DateTimeFormatter DATE =
+            DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ZoneId.of("America/Guayaquil"));
+
     private final ObjectProvider<JavaMailSender> mailSender;
     private final OrderRepository orderRepository;
     private final InvoiceRepository invoiceRepository;
     private final InvoicePdfService pdfService;
+    private final StoreSettingsRepository settingsRepository;
+    private final PlatformTransactionManager transactionManager;
 
     @Value("${spring.mail.host:}")
     private String mailHost;
 
     @Value("${app.mail.from:}")
     private String from;
+
+    @Value("${app.frontend-url:http://localhost:4200}")
+    private String frontendUrl;
 
     public boolean isConfigured() {
         return mailHost != null && !mailHost.isBlank() && mailSender.getIfAvailable() != null;
@@ -62,7 +82,11 @@ public class InvoiceEmailService {
     @Async
     public void sendAsync(UUID orderId) {
         try {
-            send(orderId);
+            // Transacción propia: el correo lee el pedido con sus productos, y esta llamada no pasa por @Transactional
+            TransactionTemplate tx = new TransactionTemplate(transactionManager);
+            tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            tx.setReadOnly(true);
+            tx.executeWithoutResult(status -> send(orderId));
         } catch (RuntimeException e) {
             log.warn("No se pudo enviar la factura del pedido {} por correo", orderId, e);
         }
@@ -85,8 +109,9 @@ public class InvoiceEmailService {
         }
 
         byte[] pdf = pdfService.render(invoice);
-        String name = order.getCustomer().getFirstName() != null && !order.getCustomer().getFirstName().isBlank()
-                ? order.getCustomer().getFirstName() : "";
+        String name = order.getCustomer().getFirstName() != null ? order.getCustomer().getFirstName().trim() : "";
+        String orderUrl = frontendUrl.replaceAll("/+$", "") + "/pedido/" + order.getId();
+        String whatsapp = settingsRepository.findById((short) 1).map(StoreSettings::getWhatsappNumber).orElse(null);
 
         try {
             MimeMessage message = mailSender.getObject().createMimeMessage();
@@ -95,10 +120,10 @@ public class InvoiceEmailService {
                 helper.setFrom(from, "La Cuevita");
             }
             helper.setTo(to);
-            helper.setSubject("Tu factura de La Cuevita · Pedido #" + order.getOrderNumber());
-            helper.setText(html(name, order, invoice), true);
-            helper.addInline("logo", new ClassPathResource("brand/logo-light.png"), "image/png");
-            helper.addAttachment("Factura-" + invoice.getInvoiceNumber() + ".pdf", new ByteArrayResource(pdf), "application/pdf");
+            helper.setSubject("Tu comprobante de compra · Pedido #" + order.getOrderNumber() + " · La Cuevita");
+            helper.setText(plain(name, order, invoice, orderUrl), html(name, order, invoice, orderUrl, whatsapp));
+            helper.addInline("logo", EmailLayout.LOGO, "image/png");
+            helper.addAttachment("Comprobante-" + invoice.getInvoiceNumber() + ".pdf", new ByteArrayResource(pdf), "application/pdf");
             mailSender.getObject().send(message);
             log.info("Factura del pedido #{} enviada a {}", order.getOrderNumber(), to);
         } catch (Exception e) {
@@ -106,37 +131,108 @@ public class InvoiceEmailService {
         }
     }
 
-    private static String html(String name, Order order, Invoice invoice) {
-        String total = String.format(Locale.US, "%.2f", invoice.getTotal().setScale(2, java.math.RoundingMode.HALF_UP));
-        String hello = name.isBlank() ? "¡Gracias por tu compra!" : "¡Gracias por tu compra, " + InvoicePdfService.esc(name) + "!";
-        return """
-                <div style="margin:0;padding:24px 12px;background:#eaf5fc;font-family:Arial,Helvetica,sans-serif;color:#14284b">
-                  <table role="presentation" align="center" width="100%%" style="max-width:560px;margin:0 auto;border-collapse:collapse">
-                    <tr><td style="background:#1f3a93;padding:22px 24px;border-radius:14px 14px 0 0;border-bottom:4px solid #ff4fa3">
-                      <img src="cid:logo" alt="La Cuevita" height="34" style="display:block;height:34px">
-                    </td></tr>
-                    <tr><td style="background:#ffffff;padding:28px 24px;border-radius:0 0 14px 14px;border:1px solid #cfe3f2;border-top:0">
-                      <h1 style="margin:0 0 8px;font-size:22px;color:#14284b">%s</h1>
-                      <p style="margin:0 0 18px;font-size:15px;line-height:1.55;color:#4a5d78">
-                        Ya registramos tu pago. Te adjuntamos tu factura en PDF.
-                      </p>
-                      <table role="presentation" width="100%%" style="border-collapse:collapse;background:#f1f8fd;border:1px solid #cfe3f2;border-radius:10px">
-                        <tr><td style="padding:12px 16px;font-size:13px;color:#4a5d78">Pedido</td>
-                            <td style="padding:12px 16px;font-size:15px;font-weight:bold;text-align:right">#%s</td></tr>
-                        <tr><td style="padding:12px 16px;font-size:13px;color:#4a5d78;border-top:1px solid #cfe3f2">Factura</td>
-                            <td style="padding:12px 16px;font-size:15px;font-weight:bold;text-align:right;border-top:1px solid #cfe3f2">%s</td></tr>
-                        <tr><td style="padding:12px 16px;font-size:13px;color:#4a5d78;border-top:1px solid #cfe3f2">Total pagado</td>
-                            <td style="padding:12px 16px;font-size:18px;font-weight:bold;text-align:right;color:#e6338a;border-top:1px solid #cfe3f2">$%s</td></tr>
-                      </table>
-                      <p style="margin:20px 0 0;font-size:13px;line-height:1.55;color:#4a5d78">
-                        Si tienes alguna duda sobre tu pedido, respóndenos por WhatsApp. ¡Gracias por elegirnos!
-                      </p>
-                    </td></tr>
-                    <tr><td style="padding:14px 8px;text-align:center;font-size:11px;color:#7a8ba3">
-                      La Cuevita · Este correo se envió porque realizaste una compra en nuestra tienda.
-                    </td></tr>
-                  </table>
-                </div>
-                """.formatted(hello, order.getOrderNumber(), InvoicePdfService.esc(String.valueOf(invoice.getInvoiceNumber())), total);
+    static String html(String name, Order order, Invoice invoice, String orderUrl, String whatsapp) {
+        String hello = name.isBlank() ? "¡Gracias por tu compra!" : "¡Gracias por tu compra, " + name + "!";
+        StringBuilder body = new StringBuilder()
+                .append("<div style=\"display:inline-block;margin:0 0 14px;padding:6px 14px;border-radius:999px;background:#e3f6ea;color:#137a43;font-size:13px;font-weight:bold\">&#10003; Pago confirmado</div>")
+                .append(EmailLayout.title(hello))
+                .append(EmailLayout.paragraph("Recibimos tu pago. Este es el resumen de tu pedido y en el archivo adjunto va tu comprobante en PDF."));
+
+        body.append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-collapse:collapse;background:#f5f8ff;border-radius:12px\">")
+                .append(detail("Pedido", "#" + order.getOrderNumber()))
+                .append(detail("Comprobante N.º", String.valueOf(invoice.getInvoiceNumber())))
+                .append(detail("Fecha", date(order)))
+                .append(detail("Forma de pago", "Transferencia bancaria"))
+                .append("</table>");
+
+        body.append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-collapse:collapse;margin-top:22px\">")
+                .append("<tr><td style=\"padding:0 0 8px;font-size:11px;font-weight:bold;letter-spacing:1px;color:#1f3a93;border-bottom:2px solid #1f3a93\">PRODUCTO</td>")
+                .append("<td align=\"center\" style=\"padding:0 8px 8px;font-size:11px;font-weight:bold;letter-spacing:1px;color:#1f3a93;border-bottom:2px solid #1f3a93\">CANT.</td>")
+                .append("<td align=\"right\" style=\"padding:0 0 8px;font-size:11px;font-weight:bold;letter-spacing:1px;color:#1f3a93;border-bottom:2px solid #1f3a93\">IMPORTE</td></tr>");
+        for (OrderItem item : order.getItems()) {
+            body.append("<tr><td style=\"padding:12px 0;border-bottom:1px solid #e3e9f6;font-size:14px;font-weight:bold\">")
+                    .append(EmailLayout.esc(item.getVariant().getProduct().getName()))
+                    .append("<div style=\"font-size:12px;font-weight:normal;color:#7a8ba3\">")
+                    .append(EmailLayout.esc(options(item))).append(" &middot; ").append(money(item.getUnitPrice())).append(" c/u</div></td>")
+                    .append("<td align=\"center\" style=\"padding:12px 8px;border-bottom:1px solid #e3e9f6;font-size:14px\">").append(item.getQuantity()).append("</td>")
+                    .append("<td align=\"right\" style=\"padding:12px 0;border-bottom:1px solid #e3e9f6;font-size:14px;font-weight:bold;white-space:nowrap\">")
+                    .append(money(item.getSubtotal())).append("</td></tr>");
+        }
+        body.append(total("Subtotal", money(order.getSubtotal()), false));
+        if (order.getDiscount() != null && order.getDiscount().signum() > 0) {
+            body.append(total("Descuento", "-" + money(order.getDiscount()), false));
+        }
+        body.append(total("Total pagado", money(invoice.getTotal()), true)).append("</table>");
+
+        String address = address(order);
+        if (!address.isBlank()) {
+            body.append("<div style=\"margin-top:22px;padding:14px 16px;border-left:4px solid #ff4fa3;background:#fff5fa;border-radius:0 10px 10px 0\">")
+                    .append("<div style=\"font-size:11px;font-weight:bold;letter-spacing:1px;color:#b3256d\">DIRECCIÓN DE ENTREGA</div>")
+                    .append("<div style=\"margin-top:4px;font-size:14px;line-height:1.5\">").append(EmailLayout.esc(address)).append("</div></div>");
+        }
+
+        body.append("<div style=\"margin-top:22px;font-size:14px;line-height:1.9;color:#4a5d78\"><b style=\"color:#14284b\">¿Qué sigue?</b><br>")
+                .append("1. Preparamos tu pedido.<br>2. Te avisamos por correo cuando salga, con los datos para seguirlo.<br>")
+                .append("3. Puedes revisar su estado cuando quieras con el botón de abajo.</div>")
+                .append(EmailLayout.button(orderUrl, "Ver mi pedido", "#ff4fa3"))
+                .append(EmailLayout.fallbackLink(orderUrl));
+
+        String digits = whatsapp == null ? "" : whatsapp.replaceAll("\\D", "");
+        String help = digits.isEmpty()
+                ? "¿Tienes alguna duda? Responde este correo."
+                : "¿Tienes alguna duda? <a href=\"https://wa.me/" + digits + "\" style=\"color:#1f3a93;font-weight:bold\">Escríbenos por WhatsApp</a>.";
+        String footer = help + "<br><b>La Cuevita</b> · Ropa con actitud"
+                + "<br>Este comprobante no reemplaza la factura electrónica autorizada por el SRI.";
+        return EmailLayout.page("Pago confirmado: pedido #" + order.getOrderNumber() + " por " + money(invoice.getTotal()), body.toString(), footer);
+    }
+
+    private static String plain(String name, Order order, Invoice invoice, String orderUrl) {
+        StringBuilder text = new StringBuilder(name.isBlank() ? "¡Gracias por tu compra!" : "¡Gracias por tu compra, " + name + "!")
+                .append("\n\nRecibimos tu pago.\nPedido #").append(order.getOrderNumber())
+                .append("\nComprobante N.º ").append(invoice.getInvoiceNumber()).append('\n');
+        for (OrderItem item : order.getItems()) {
+            text.append("\n- ").append(item.getQuantity()).append(" x ").append(item.getVariant().getProduct().getName())
+                    .append(" (").append(options(item)).append("): ").append(money(item.getSubtotal()));
+        }
+        return text.append("\n\nTotal pagado: ").append(money(invoice.getTotal()))
+                .append("\n\nVer mi pedido: ").append(orderUrl)
+                .append("\n\nEste comprobante no reemplaza la factura electrónica autorizada por el SRI.\nLa Cuevita\n").toString();
+    }
+
+    private static String detail(String label, String value) {
+        return "<tr><td style=\"padding:9px 16px;font-size:13px;color:#4a5d78\">" + label
+                + "</td><td align=\"right\" style=\"padding:9px 16px;font-size:14px;font-weight:bold\">" + EmailLayout.esc(value) + "</td></tr>";
+    }
+
+    private static String total(String label, String value, boolean main) {
+        String size = main ? "20px;font-weight:bold;color:#e6338a" : "14px;color:#4a5d78";
+        return "<tr><td colspan=\"2\" align=\"right\" style=\"padding:" + (main ? "12px" : "8px") + " 8px 0;font-size:" + size + "\">" + label
+                + "</td><td align=\"right\" style=\"padding:" + (main ? "12px" : "8px") + " 0 0;font-size:" + size + ";white-space:nowrap\">" + value + "</td></tr>";
+    }
+
+    /** «Talla M · Rojo». El color «Único» es el que pone el importador cuando no hay color: no se muestra. */
+    private static String options(OrderItem item) {
+        String size = "Talla " + item.getVariant().getSize().getLabel();
+        String color = item.getVariant().getColor().getName();
+        return color == null || color.equalsIgnoreCase("Único") ? size : size + " · " + color;
+    }
+
+    private static String address(Order order) {
+        var a = order.getAddress();
+        if (a == null) {
+            return "";
+        }
+        return Stream.of(a.getLine1(), a.getLine2(), a.getCity(), a.getProvince())
+                .filter(part -> part != null && !part.isBlank())
+                .collect(Collectors.joining(", "));
+    }
+
+    private static String date(Order order) {
+        Instant when = order.getPaidAt() != null ? order.getPaidAt() : order.getCreatedAt();
+        return when == null ? "" : DATE.format(when);
+    }
+
+    private static String money(BigDecimal value) {
+        return "$" + String.format(Locale.US, "%.2f", value == null ? 0.0 : value.doubleValue());
     }
 }

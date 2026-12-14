@@ -1,5 +1,6 @@
 package com.tienda.shipping;
 
+import com.tienda.common.mail.EmailLayout;
 import com.tienda.orders.Order;
 import com.tienda.orders.OrderRepository;
 import jakarta.mail.internet.MimeMessage;
@@ -7,7 +8,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
@@ -89,8 +89,8 @@ public class ShippingNotificationService {
             }
             helper.setTo(to);
             helper.setSubject(subject);
-            helper.setText(html(order, update), true);
-            helper.addInline("logo", new ClassPathResource("brand/logo-light.png"), "image/png");
+            helper.setText(plain(order, update), html(order, update));
+            helper.addInline("logo", EmailLayout.LOGO, "image/png");
             mailSender.getObject().send(message);
             log.info("Aviso de envío del pedido #{} enviado a {}", order.getOrderNumber(), to);
         } catch (Exception e) {
@@ -110,42 +110,44 @@ public class ShippingNotificationService {
         if (order.getTrackingNumber() != null) {
             rows.append(row("Número de guía", esc(order.getTrackingNumber())));
         }
-        String buttons = "";
-        if (order.getTrackingUrl() != null) {
-            buttons += button(order.getTrackingUrl(), "Rastrear mi paquete", "#ff4fa3");
+        String orderUrl = orderUrl(order);
+        StringBuilder body = new StringBuilder(EmailLayout.title(title)).append(EmailLayout.paragraph(intro));
+        if (rows.length() > 0) {
+            body.append("<table role=\"presentation\" width=\"100%\" style=\"border-collapse:collapse;background:#f5f8ff;border-radius:12px\">")
+                    .append(rows).append("</table>");
         }
-        buttons += button(frontendUrl.replaceAll("/+$", "") + "/pedido/" + order.getId(), "Ver mi pedido", "#1f3a93");
-        return """
-                <div style="margin:0;padding:24px 12px;background:#eaf5fc;font-family:Arial,Helvetica,sans-serif;color:#14284b">
-                  <table role="presentation" align="center" width="100%%" style="max-width:560px;margin:0 auto;border-collapse:collapse">
-                    <tr><td style="background:#1f3a93;padding:22px 24px;border-radius:14px 14px 0 0;border-bottom:4px solid #ff4fa3">
-                      <img src="cid:logo" alt="La Cuevita" height="34" style="display:block;height:34px">
-                    </td></tr>
-                    <tr><td style="background:#ffffff;padding:28px 24px;border-radius:0 0 14px 14px;border:1px solid #cfe3f2;border-top:0">
-                      <h1 style="margin:0 0 8px;font-size:22px;color:#14284b">%s</h1>
-                      <p style="margin:0 0 18px;font-size:15px;line-height:1.55;color:#4a5d78">%s</p>
-                      %s
-                      <div style="margin-top:22px">%s</div>
-                    </td></tr>
-                    <tr><td style="padding:14px 8px;text-align:center;font-size:11px;color:#7a8ba3">
-                      La Cuevita · Recibes este correo porque hiciste un pedido en nuestra tienda.
-                    </td></tr>
-                  </table>
-                </div>
-                """.formatted(title, intro,
-                rows.length() == 0 ? "" : "<table role=\"presentation\" width=\"100%\" style=\"border-collapse:collapse;background:#f1f8fd;border:1px solid #cfe3f2;border-radius:10px\">" + rows + "</table>",
-                buttons);
+        if (order.getTrackingUrl() != null) {
+            body.append(EmailLayout.button(order.getTrackingUrl(), "Rastrear mi paquete", "#ff4fa3"));
+        }
+        body.append(EmailLayout.button(orderUrl, "Ver mi pedido", "#1f3a93")).append(EmailLayout.fallbackLink(orderUrl));
+        return EmailLayout.page(title + " Pedido #" + order.getOrderNumber(), body.toString(),
+                "<b>La Cuevita</b> · Ropa con actitud<br>Recibes este correo porque hiciste un pedido en nuestra tienda.");
+    }
+
+    private String orderUrl(Order order) {
+        return frontendUrl.replaceAll("/+$", "") + "/pedido/" + order.getId();
+    }
+
+    private String plain(Order order, String update) {
+        StringBuilder text = new StringBuilder(update == null
+                ? "¡Tu pedido #" + order.getOrderNumber() + " va en camino!"
+                : "Novedad de tu pedido #" + order.getOrderNumber() + ": " + update);
+        if (order.getCarrierName() != null) {
+            text.append("\nTransportista: ").append(order.getCarrierName());
+        }
+        if (order.getTrackingNumber() != null) {
+            text.append("\nNúmero de guía: ").append(order.getTrackingNumber());
+        }
+        if (order.getTrackingUrl() != null) {
+            text.append("\nRastrear: ").append(order.getTrackingUrl());
+        }
+        return text.append("\n\nVer mi pedido: ").append(orderUrl(order)).append("\n\nLa Cuevita\n").toString();
     }
 
     private static String row(String label, String value) {
         return "<tr><td style=\"padding:12px 16px;font-size:13px;color:#4a5d78;border-bottom:1px solid #cfe3f2\">" + label
                 + "</td><td style=\"padding:12px 16px;font-size:15px;font-weight:bold;text-align:right;border-bottom:1px solid #cfe3f2\">"
                 + value + "</td></tr>";
-    }
-
-    private static String button(String url, String label, String color) {
-        return "<a href=\"" + esc(url) + "\" style=\"display:inline-block;margin:0 8px 8px 0;padding:12px 20px;background:" + color
-                + ";color:#ffffff;font-weight:bold;font-size:14px;text-decoration:none;border-radius:8px\">" + esc(label) + "</a>";
     }
 
     private static String esc(String s) {
