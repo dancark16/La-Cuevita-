@@ -2,7 +2,9 @@ import { ImageSrcPipe } from '../../../../shared/util/image-src.pipe';
 import { ColorBackgroundPipe } from '../../../../shared/util/color-background.pipe';
 import { CurrencyPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
+import { confirmAction } from '../../../../shared/components/confirm-dialog.component';
 import { bankLogo } from '../../../../shared/util/bank-logo';
 import { BankAccount, StoreSettingsService } from '../../../../core/settings/store-settings.service';
 import { BankAccountModalComponent } from '../../payments/bank-account-modal/bank-account-modal.component';
@@ -17,6 +19,7 @@ import { CartService } from '../cart.service';
 })
 export class CartPageComponent {
     readonly cart = inject(CartService);
+    private readonly dialog = inject(MatDialog);
     private readonly settingsService = inject(StoreSettingsService);
     private readonly settings = this.settingsService.settings;
 
@@ -47,6 +50,19 @@ export class CartPageComponent {
         ].join('\n');
         return `https://wa.me/${this.settings().whatsappNumber}?text=${encodeURIComponent(message)}`;
     });
+
+    clearCart(): void {
+        confirmAction(this.dialog, {
+            title: 'Vaciar carrito',
+            message: 'Se quitarán todas las prendas de tu carrito.',
+            confirmLabel: 'Vaciar carrito',
+            tone: 'danger',
+        }).subscribe((confirmed) => {
+            if (confirmed) {
+                this.cart.clear();
+            }
+        });
+    }
 
     increase(variantId: string, quantity: number): void {
         this.cart.setQuantity(variantId, quantity + 1);

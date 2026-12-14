@@ -192,15 +192,38 @@
     color: var(--color-danger);
 }
 
+// Acción destructiva: visible como botón, pero más discreta que «Pagar» y separada de los demás
 .summary__clear {
-    padding: 0;
-    border: 0;
-    background: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
+    padding: 0.625rem 1rem;
+    border: 1px solid rgb(220 38 38 / 30%);
+    border-radius: var(--radius-md);
+    background: rgb(220 38 38 / 6%);
     font: inherit;
-    font-size: 0.8125rem;
-    color: var(--color-muted);
-    text-decoration: underline;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--color-danger);
     cursor: pointer;
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+
+    .material-icons {
+        font-size: 1.25rem;
+    }
+
+    &:hover {
+        border-color: var(--color-danger);
+        background: var(--color-danger);
+        color: var(--color-white);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--color-danger);
+        outline-offset: 2px;
+    }
 }
 
 .button--primary {

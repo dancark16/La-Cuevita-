@@ -101,7 +101,10 @@
             }
 
             <a routerLink="/tienda" class="button button--outline">Seguir comprando</a>
-            <button type="button" class="summary__clear" (click)="cart.clear()">Vaciar carrito</button>
+            <button type="button" class="summary__clear" (click)="clearCart()">
+                <span class="material-icons" aria-hidden="true">delete_sweep</span>
+                Vaciar carrito
+            </button>
         </aside>
     </div>
     }
