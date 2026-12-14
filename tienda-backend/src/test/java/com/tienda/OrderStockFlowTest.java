@@ -36,6 +36,7 @@ class OrderStockFlowTest extends IntegrationTestBase {
     @Autowired private OrderTransferService transferService;
     @Autowired private InventoryMovementRepository movements;
     @Autowired private CouponRepository coupons;
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     private void assertStock(ProductVariant variant, int onHand, int reserved) {
         Inventory inventory = stockOf(variant);
@@ -386,6 +387,40 @@ class OrderStockFlowTest extends IntegrationTestBase {
         asAdmin(delete("/api/admin/orders/" + orderId)).andExpect(status().is2xxSuccessful());
 
         assertStock(variant, 5, 0);
+    }
+
+    @Test
+    @DisplayName("Los números de pedido y factura borrados se reutilizan; los demás no cambian")
+    void deletedNumbersAreReused() throws Exception {
+        ProductVariant variant = newVariant(20, "20.00");
+        UUID kept = paidOrder(variant);
+        UUID test = paidOrder(variant);
+        long testNumber = orderAsAdmin(test).get("orderNumber").asLong();
+        String testInvoice = invoiceNumberOf(test);
+        String keptInvoice = invoiceNumberOf(kept);
+
+        asAdmin(delete("/api/admin/orders/" + test)).andExpect(status().is2xxSuccessful());
+        UUID next = paidOrder(variant);
+
+        assertThat(orderAsAdmin(next).get("orderNumber").asLong()).isEqualTo(testNumber);
+        assertThat(invoiceNumberOf(next)).isEqualTo(testInvoice);
+
+        // Borrar uno que no es el último no toca ni repite los números que siguen en uso
+        asAdmin(delete("/api/admin/orders/" + kept)).andExpect(status().is2xxSuccessful());
+        UUID after = paidOrder(variant);
+
+        assertThat(orderAsAdmin(after).get("orderNumber").asLong()).isEqualTo(testNumber + 1);
+        assertThat(invoiceNumberOf(after)).isNotIn(keptInvoice, testInvoice);
+    }
+
+    private UUID paidOrder(ProductVariant variant) throws Exception {
+        UUID orderId = placeOrder(newCustomerToken(), variant, 1);
+        adminPost("/api/admin/orders/" + orderId + "/confirm-payment").andExpect(status().isOk());
+        return orderId;
+    }
+
+    private String invoiceNumberOf(UUID orderId) {
+        return jdbc.queryForObject("SELECT invoice_number FROM invoices WHERE order_id = ?", String.class, orderId);
     }
 
     @Test

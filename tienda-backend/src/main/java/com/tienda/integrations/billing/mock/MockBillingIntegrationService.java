@@ -4,19 +4,23 @@ import com.tienda.integrations.billing.BillingIntegrationService;
 import com.tienda.integrations.billing.InvoiceStatus;
 import com.tienda.integrations.billing.dto.CreateInvoiceCommand;
 import com.tienda.integrations.billing.dto.InvoiceResult;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 @Service
 public class MockBillingIntegrationService implements BillingIntegrationService {
 
-    private final AtomicLong sequence = new AtomicLong(1);
     private final Map<String, InvoiceResult> store = new ConcurrentHashMap<>();
+    private final JdbcTemplate jdbc;
+
+    public MockBillingIntegrationService(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
 
     @Override
     public InvoiceResult createInvoice(CreateInvoiceCommand command) {
@@ -25,7 +29,8 @@ public class MockBillingIntegrationService implements BillingIntegrationService 
             return existing;
         }
 
-        String invoiceNumber = "001-001-%09d".formatted(sequence.getAndIncrement());
+        String invoiceNumber = "001-001-%09d"
+                .formatted(jdbc.queryForObject("SELECT nextval('invoice_number_seq')", Long.class));
         String accessKey = UUID.randomUUID().toString().replace("-", "");
 
         InvoiceResult result = new InvoiceResult(

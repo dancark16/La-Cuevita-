@@ -207,10 +207,25 @@ public class OrderTransferService {
 
         orderRepository.deleteById(id);
         orderRepository.flush();
+        rewindNumbering();
 
         if (receiptId != null && orderRepository.countByReceiptFileId(receiptId) == 0) {
             fileStorage.removeById(receiptId, receiptPath);
         }
+    }
+
+    /**
+     * Tras borrar, la numeración sigue desde el último número que queda en uso: los números de los
+     * pedidos de prueba borrados se vuelven a usar y los pedidos que se conservan no cambian.
+     */
+    private void rewindNumbering() {
+        entityManager.createNativeQuery(
+                "SELECT setval('order_number_seq', COALESCE(MAX(order_number), 1000) + 1, false) FROM orders")
+                .getSingleResult();
+        entityManager.createNativeQuery(
+                "SELECT setval('invoice_number_seq', "
+                        + "COALESCE(MAX(CAST(RIGHT(invoice_number, 9) AS BIGINT)), 0) + 1, false) FROM invoices")
+                .getSingleResult();
     }
 
     private AdminOrderSummary toSummary(Order order) {
