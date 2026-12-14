@@ -32,9 +32,6 @@ public class OrderTransferService {
     private final PaymentService paymentService;
     private final com.tienda.shipping.ShippingService shippingService;
 
-    @org.springframework.beans.factory.annotation.Value("${app.orders.allow-delete:false}")
-    private boolean allowDelete;
-
     @jakarta.persistence.PersistenceContext
     private jakarta.persistence.EntityManager entityManager;
 
@@ -177,14 +174,11 @@ public class OrderTransferService {
     }
 
     /**
-     * Borra un pedido por completo (para pruebas). Si ya había descontado stock, lo devuelve;
+     * Borra un pedido por completo (solo super administrador). Si ya había descontado stock, lo devuelve;
      * también elimina su pago, factura, envío y comprobante.
      */
     @Transactional
     public void delete(UUID id) {
-        if (!allowDelete) {
-            throw new InvalidOrderStateException("Borrar pedidos está desactivado en este entorno");
-        }
         Order order = getOrThrow(id);
         if (order.getStatus() == OrderStatus.PENDING) {
             orderService.releaseReservation(order);

@@ -73,8 +73,6 @@ app:
   cookie:
     secure: false
   orders:
-    # Solo para pruebas: permite borrar pedidos desde el panel. En producción poner ORDERS_ALLOW_DELETE=false.
-    allow-delete: ${ORDERS_ALLOW_DELETE:true}
     # Horas que se aparta el stock de un pedido sin pagar antes de cancelarlo solo (0 = nunca).
     reservation-hours: ${ORDER_RESERVATION_HOURS:48}
   store:

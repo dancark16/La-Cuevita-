@@ -38,7 +38,6 @@ No incluye clientas, pedidos, comprobantes de pago, cuentas bancarias ni usuario
 | `FRONTEND_URL` | Dirección pública de la tienda, para los botones de los correos | En producción |
 | `CORS_ORIGINS` | Orígenes del frontend si no está en el mismo dominio | No |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | Correo para facturas y avisos de envío | Para enviar correos |
-| `ORDERS_ALLOW_DELETE` | `false` en producción: no permite borrar pedidos | En producción |
 | `ORDER_RESERVATION_HOURS` | Horas que se aparta el stock de un pedido sin pagar (48; `0` desactiva) | No |
 | `GOOGLE_CLIENT_ID` | Inicio de sesión con Google | Si se usa |
 

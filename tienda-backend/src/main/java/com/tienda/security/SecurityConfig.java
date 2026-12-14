@@ -79,6 +79,8 @@ public class SecurityConfig {
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/orders/*/pay").hasAnyRole("ADMIN", "SUPERADMIN")
                 // Las cuentas (crear, dar o quitar acceso, desactivar) son solo del super administrador
                 .requestMatchers("/api/admin/users/**").hasRole("SUPERADMIN")
+                // Borrar un pedido (y devolver su stock) es solo del super administrador
+                .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/api/admin/orders/*").hasRole("SUPERADMIN")
                 .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPERADMIN")
                 .anyRequest().authenticated())
                 .authenticationProvider(authenticationProvider())

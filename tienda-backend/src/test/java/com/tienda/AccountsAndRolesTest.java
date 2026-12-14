@@ -76,6 +76,19 @@ class AccountsAndRolesTest extends IntegrationTestBase {
     // ------------------------------------------------------------ lo que un administrador no puede
 
     @Test
+    @DisplayName("Solo el super administrador puede borrar pedidos")
+    void onlySuperAdminDeletesOrders() throws Exception {
+        String email = newEmail("admin");
+        createAccountOk(email, STRONG, "ADMIN");
+        String path = "/api/admin/orders/" + UUID.randomUUID();
+
+        mvc.perform(delete(path).header("Authorization", "Bearer " + login(email, STRONG)))
+                .andExpect(status().isForbidden());
+        // al super administrador sí se le deja pasar: aquí solo falta el pedido
+        asAdmin(delete(path)).andExpect(status().isNotFound());
+    }
+
+    @Test
     @DisplayName("Un administrador usa el panel pero no puede tocar las cuentas")
     void adminCannotManageAccounts() throws Exception {
         String email = newEmail("admin");

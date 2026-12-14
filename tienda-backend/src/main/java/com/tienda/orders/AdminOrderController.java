@@ -90,7 +90,7 @@ public class AdminOrderController {
         return service.deliver(id);
     }
 
-    /** Borra el pedido por completo (solo mientras se hacen pruebas). */
+    /** Borra el pedido por completo y devuelve su stock; solo super administrador. */
     @DeleteMapping("/{id}")
     public org.springframework.http.ResponseEntity<Void> delete(@PathVariable UUID id) {
         service.delete(id);

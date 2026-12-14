@@ -21,9 +21,6 @@ public class ProductionGuard {
     @Value("${spring.datasource.password:}")
     private String dbPassword;
 
-    @Value("${app.orders.allow-delete:false}")
-    private boolean allowDelete;
-
     @PostConstruct
     void check() {
         if (jwtSecret == null || jwtSecret.equals(DEFAULT_JWT) || jwtSecret.length() < 32) {
@@ -31,9 +28,6 @@ public class ProductionGuard {
         }
         if (dbPassword == null || dbPassword.isBlank() || dbPassword.equals(DEFAULT_DB_PASSWORD)) {
             throw new IllegalStateException("POSTGRES_PASSWORD no está definida o es la de ejemplo");
-        }
-        if (allowDelete) {
-            log.warn("ORDERS_ALLOW_DELETE está en true: en producción conviene ponerlo en false");
         }
     }
 }

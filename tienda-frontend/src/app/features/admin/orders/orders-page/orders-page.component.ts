@@ -3,6 +3,7 @@ import { Component, OnInit, computed, inject, input, signal } from '@angular/cor
 import { MatDialog } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
 import { filter, switchMap } from 'rxjs';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { confirmAction } from '../../../../shared/components/confirm-dialog.component';
 import { NotificationService } from '../../../../shared/services/notification.service';
 import { httpErrorMessage } from '../../../../shared/util/http-error';
@@ -37,6 +38,9 @@ export class OrdersPageComponent implements OnInit {
   private readonly api = inject(AdminOrdersService);
   private readonly notify = inject(NotificationService);
   private readonly dialog = inject(MatDialog);
+
+  /** Borrar pedidos es solo del super administrador (el servidor también lo exige). */
+  readonly canDelete = inject(AuthService).isSuperAdmin;
 
   /** Pestaña inicial tomada de la URL (?estado=PENDING). */
   readonly estado = input<string | undefined>();
@@ -93,7 +97,7 @@ export class OrdersPageComponent implements OnInit {
   remove(order: AdminOrderSummary): void {
     confirmAction(this.dialog, {
       title: 'Eliminar pedido',
-      message: `¿Eliminar el pedido #${order.orderNumber} de ${order.customerName}? Se borra con su comprobante, pago y factura. Si ya había descontado stock, se devuelve al inventario. Esta acción no se puede deshacer.`,
+      message: `¿Eliminar el pedido #${order.orderNumber} de ${order.customerName}? Se borra con su comprobante, pago y factura, y sus prendas vuelven al stock (aunque ya se hayan enviado). Esta acción no se puede deshacer.`,
       confirmLabel: 'Eliminar',
     })
       .pipe(

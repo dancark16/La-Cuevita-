@@ -376,6 +376,19 @@ class OrderStockFlowTest extends IntegrationTestBase {
     }
 
     @Test
+    @DisplayName("Borrar un pedido cancelado no devuelve el stock dos veces")
+    void deletingCancelledOrderDoesNotRestoreTwice() throws Exception {
+        ProductVariant variant = newVariant(5, "20.00");
+        UUID orderId = placeOrder(newCustomerToken(), variant, 2);
+        adminPost("/api/admin/orders/" + orderId + "/cancel", Map.of("note", "prueba")).andExpect(status().isOk());
+        assertStock(variant, 5, 0);
+
+        asAdmin(delete("/api/admin/orders/" + orderId)).andExpect(status().is2xxSuccessful());
+
+        assertStock(variant, 5, 0);
+    }
+
+    @Test
     @DisplayName("Borrar un pedido pendiente libera lo apartado")
     void deletingPendingOrderReleasesReservation() throws Exception {
         ProductVariant variant = newVariant(5, "20.00");

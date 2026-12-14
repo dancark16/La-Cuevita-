@@ -7,8 +7,6 @@ app:
     auth-ip-max: 100000
   storage:
     root: ${java.io.tmpdir}/cuevita-test-uploads
-  orders:
-    allow-delete: true
 logging:
   level:
     root: WARN

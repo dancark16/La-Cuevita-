@@ -162,7 +162,6 @@ docker compose down                 # apaga todo (los datos se conservan en los 
 - [ ] `DOMAIN` y HTTPS funcionando, y `COOKIE_SECURE=true`.
 - [ ] Claves propias en `JWT_SECRET`, `POSTGRES_PASSWORD` y `ADMIN_PASSWORD` (el backend no arranca con las de ejemplo).
 - [ ] Entraste como Super administrador, cambiaste la contraseña desde el panel y borraste `ADMIN_PASSWORD` del `.env`.
-- [ ] `ORDERS_ALLOW_DELETE=false`.
 - [ ] Correo configurado y probado con «Enviar por correo» en un pedido.
 - [ ] Google Login con el dominio autorizado.
 - [ ] Copias fuera del servidor y una restauración probada.
