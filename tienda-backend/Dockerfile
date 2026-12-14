@@ -8,6 +8,10 @@ RUN mvn -q -B -DskipTests package
 
 # ---- Ejecución
 FROM eclipse-temurin:21-jre
+# Lector de texto para revisar los comprobantes de transferencia (corre aquí mismo, sin servicios externos)
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-spa \
+    && rm -rf /var/lib/apt/lists/*
 RUN useradd --system --create-home --shell /usr/sbin/nologin app \
     && mkdir -p /data/uploads \
     && chown -R app:app /data

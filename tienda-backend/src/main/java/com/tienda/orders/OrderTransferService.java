@@ -1,5 +1,6 @@
 package com.tienda.orders;
 
+import com.tienda.receipts.ReceiptReport;
 import com.tienda.common.exception.ResourceNotFoundException;
 import com.tienda.files.FileStorageService;
 import com.tienda.files.StoredFile;
@@ -31,22 +32,60 @@ public class OrderTransferService {
     private final FileStorageService fileStorage;
     private final PaymentService paymentService;
     private final com.tienda.shipping.ShippingService shippingService;
+    private final com.fasterxml.jackson.databind.ObjectMapper json;
+
+    private static final String ALREADY_USED =
+            "Ese comprobante ya se usó en otro pedido. Sube el del pago de este pedido.";
 
     @jakarta.persistence.PersistenceContext
     private jakarta.persistence.EntityManager entityManager;
 
     // ---- clienta ----
 
+    /** Lo que hace falta del pedido para revisar su comprobante. */
+    public record ReceiptContext(Long orderNumber, java.math.BigDecimal total, Instant createdAt) {
+    }
+
+    @Transactional(readOnly = true)
+    public ReceiptContext receiptContext(UUID orderId, User user) {
+        Order order = orderService.getOwnedOrder(orderId, user);
+        requireStatus(order, OrderStatus.PENDING, "Solo se puede subir el comprobante de un pedido pendiente de pago");
+        return new ReceiptContext(order.getOrderNumber(), order.getTotal(), order.getCreatedAt());
+    }
+
     @Transactional
-    public OrderResponse attachReceipt(UUID orderId, MultipartFile file, User user) {
+    public OrderResponse attachReceipt(UUID orderId, MultipartFile file, User user, ReceiptReport report) {
         Order order = orderService.getOwnedOrder(orderId, user);
         requireStatus(order, OrderStatus.PENDING, "Solo se puede subir el comprobante de un pedido pendiente de pago");
 
+        if (report.number() != null && orderRepository.existsByReceiptNumberAndIdNotAndStatusNot(
+                report.number(), orderId, OrderStatus.CANCELLED)) {
+            throw new IllegalArgumentException(ALREADY_USED);
+        }
         StoredFile stored = fileStorage.storeReceipt(file, user);
+        if (orderRepository.existsByReceiptFileIdAndIdNotAndStatusNot(stored.getId(), orderId, OrderStatus.CANCELLED)) {
+            throw new IllegalArgumentException(ALREADY_USED);
+        }
+        order.setReceiptNumber(report.number());
+        order.setReceiptCheck(toJson(report));
         order.setReceiptFile(stored);
         order.setReceiptUploadedAt(Instant.now());
         order.setAdminNote(null);
         return orderMapper.toResponse(orderRepository.save(order));
+    }
+
+    /** Resultado de la revisión automática, en JSON; null si el pedido no lo tiene. */
+    @Transactional(readOnly = true)
+    public String receiptCheckOf(UUID id) {
+        return getOrThrow(id).getReceiptCheck();
+    }
+
+    private String toJson(ReceiptReport report) {
+        try {
+            return json.writeValueAsString(java.util.Map.of("checks", report.checks()));
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** Devuelve el archivo del comprobante; solo su dueña o un administrador pueden verlo. */
@@ -105,6 +144,8 @@ public class OrderTransferService {
         }
         order.setReceiptFile(null);
         order.setReceiptUploadedAt(null);
+        order.setReceiptNumber(null);
+        order.setReceiptCheck(null);
         order.setAdminNote(clean(reason, "Comprobante rechazado"));
         return orderMapper.toResponse(orderRepository.save(order));
     }

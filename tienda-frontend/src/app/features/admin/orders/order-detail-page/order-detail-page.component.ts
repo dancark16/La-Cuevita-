@@ -16,7 +16,7 @@ import { ORDER_STATUS_LABEL, ORDER_STEPS, orderStepIndex } from '../../../../sha
 import { whatsappLink } from '../../../../shared/util/whatsapp';
 import { SelectComponent, SelectOption } from '../../../../shared/components/select/select.component';
 import { Carrier, CarriersService } from '../../settings/carriers.service';
-import { AdminOrdersService } from '../admin-orders.service';
+import { AdminOrdersService, ReceiptCheck } from '../admin-orders.service';
 
 type NoteAction = 'reject' | 'ship' | 'cancel';
 
@@ -71,6 +71,7 @@ export class OrderDetailPageComponent implements OnDestroy {
   readonly receiptPdf = signal<SafeResourceUrl | null>(null);
   readonly receiptRaw = signal<string | null>(null);
   readonly receiptLoading = signal(false);
+  readonly receiptCheck = signal<ReceiptCheck[]>([]);
 
   private readonly carriersApi = inject(CarriersService);
   readonly carrierOptions = signal<SelectOption[]>([]);
@@ -328,6 +329,10 @@ export class OrderDetailPageComponent implements OnDestroy {
 
   private loadReceipt(id: string): void {
     this.receiptLoading.set(true);
+    this.api.receiptCheck(id).subscribe({
+      next: (result) => this.receiptCheck.set(result?.checks ?? []),
+      error: () => this.receiptCheck.set([]),
+    });
     this.api.receipt(id).subscribe({
       next: (blob) => {
         this.objectUrl = URL.createObjectURL(blob);
@@ -351,5 +356,6 @@ export class OrderDetailPageComponent implements OnDestroy {
     this.receiptImage.set(null);
     this.receiptPdf.set(null);
     this.receiptRaw.set(null);
+    this.receiptCheck.set([]);
   }
 }

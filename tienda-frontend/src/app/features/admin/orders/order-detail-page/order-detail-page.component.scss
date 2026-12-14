@@ -382,3 +382,35 @@ textarea.field__input {
   font-weight: 500;
   color: var(--color-muted);
 }
+
+// Lo que el sistema leyó en el comprobante
+.checks__title {
+  margin: 16px 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.checks__item {
+  display: flex;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+
+  .material-icons {
+    font-size: 18px;
+    color: #15803d;
+  }
+}
+
+.checks__item--review .material-icons {
+  color: #b45309;
+}

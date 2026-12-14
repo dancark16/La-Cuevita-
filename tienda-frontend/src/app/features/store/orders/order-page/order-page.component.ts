@@ -1,3 +1,4 @@
+import { httpErrorMessage } from '../../../../shared/util/http-error';
 import { InvoiceFilesService } from '../../../../shared/services/invoice-files.service';
 import { NotificationService } from '../../../../shared/services/notification.service';
 import { CurrencyPipe, DatePipe } from '@angular/common';
@@ -178,9 +179,12 @@ export class OrderPageComponent {
         this.uploading.set(false);
         this.message.set({ kind: 'ok', text: '¡Comprobante recibido! Lo revisaremos y te avisaremos por WhatsApp.' });
       },
-      error: () => {
+      error: (error) => {
         this.uploading.set(false);
-        this.message.set({ kind: 'error', text: 'No se pudo subir el comprobante. Intenta de nuevo.' });
+        this.message.set({
+          kind: 'error',
+          text: httpErrorMessage(error, 'No se pudo subir el comprobante. Intenta de nuevo.'),
+        });
       },
     });
   }

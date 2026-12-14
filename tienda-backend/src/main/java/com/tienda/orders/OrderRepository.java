@@ -37,5 +37,9 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
 
     long countByReceiptFileId(java.util.UUID receiptFileId);
 
+    boolean existsByReceiptFileIdAndIdNotAndStatusNot(java.util.UUID receiptFileId, java.util.UUID id, OrderStatus status);
+
+    boolean existsByReceiptNumberAndIdNotAndStatusNot(String receiptNumber, java.util.UUID id, OrderStatus status);
+
     java.util.List<Order> findByStatusAndCreatedAtBefore(OrderStatus status, java.time.Instant before);
 }

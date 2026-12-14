@@ -96,6 +96,17 @@
             @if (receiptPdf(); as pdf) {
               <iframe class="receipt__pdf" [src]="pdf" title="Comprobante PDF"></iframe>
             }
+            @if (receiptCheck().length) {
+              <h3 class="checks__title">Revisión automática</h3>
+              <ul class="checks">
+                @for (item of receiptCheck(); track item.code) {
+                  <li class="checks__item" [class.checks__item--review]="item.status === 'REVIEW'">
+                    <span class="material-icons" aria-hidden="true">{{ item.status === 'OK' ? 'check_circle' : 'warning' }}</span>
+                    <span><strong>{{ item.label }}{{ item.status === 'OK' ? '' : ' (revisar)' }}:</strong> {{ item.detail }}</span>
+                  </li>
+                }
+              </ul>
+            }
             <p class="check">
               <span class="material-icons" aria-hidden="true">info</span>
               Antes de confirmar, verifica en tu banco que el depósito de

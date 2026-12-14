@@ -63,6 +63,14 @@ public class Order {
     @Column(name = "receipt_uploaded_at")
     private Instant receiptUploadedAt;
 
+    /** Número leído en el comprobante, para no aceptar el mismo en dos pedidos. */
+    @Column(name = "receipt_number", length = 40)
+    private String receiptNumber;
+
+    /** Resultado de la revisión automática (JSON). Solo lo ve el administrador. */
+    @Column(name = "receipt_check")
+    private String receiptCheck;
+
     @Column(name = "admin_note", length = 500)
     private String adminNote;
 

@@ -5,6 +5,9 @@ app:
     admin-password: Prueba-Segura#2026
   security:
     auth-ip-max: 100000
+  receipts:
+    # Sin lector real en las pruebas: el resultado no depende de la máquina
+    tesseract: lector-no-instalado
   storage:
     root: ${java.io.tmpdir}/cuevita-test-uploads
 logging:

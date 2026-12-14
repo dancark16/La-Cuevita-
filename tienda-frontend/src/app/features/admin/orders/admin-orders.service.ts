@@ -19,6 +19,14 @@ export interface AdminOrderSummary {
   createdAt: string;
 }
 
+/** Lo que el sistema leyó en el comprobante. */
+export interface ReceiptCheck {
+  code: string;
+  label: string;
+  status: 'OK' | 'REVIEW';
+  detail: string;
+}
+
 export type OrderStats = Record<OrderStatus, number>;
 
 export interface ShipPayload {
@@ -54,6 +62,11 @@ export class AdminOrdersService {
 
   receipt(id: string): Observable<Blob> {
     return this.http.get(`${this.url}/${id}/receipt`, { responseType: 'blob' });
+  }
+
+  /** null si el pedido no tiene revisión (por ejemplo, subido antes de que existiera). */
+  receiptCheck(id: string): Observable<{ checks: ReceiptCheck[] } | null> {
+    return this.http.get<{ checks: ReceiptCheck[] } | null>(`${this.url}/${id}/receipt-check`);
   }
 
   confirmPayment(id: string): Observable<Order> {

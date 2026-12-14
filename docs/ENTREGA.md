@@ -41,6 +41,17 @@ No incluye clientas, pedidos, comprobantes de pago, cuentas bancarias ni usuario
 | `ORDER_RESERVATION_HOURS` | Horas que se aparta el stock de un pedido sin pagar (48; `0` desactiva) | No |
 | `GOOGLE_CLIENT_ID` | Inicio de sesión con Google | Si se usa |
 
+## Revisión automática de comprobantes
+
+Al subir un comprobante, el servidor lo lee con Tesseract (ahí mismo, sin servicios externos) y:
+
+- **Lo rechaza** si no parece un comprobante, si ya se usó en otro pedido, si va a otra cuenta, si es por menos
+  dinero o si es anterior al pedido.
+- **Lo acepta marcado "revisar"** si algo no se pudo leer con certeza.
+
+La cuenta de destino solo se compara cuando las cuentas están cargadas en *Configuración* del panel.
+La revisión no prueba que el dinero llegó: antes de confirmar un pago hay que verlo en el banco.
+
 ## Notas
 
 - Las fotos se guardan con dirección relativa (`/api/files/...`), así que no dependen del dominio.

@@ -90,6 +90,15 @@ public class AdminOrderController {
         return service.deliver(id);
     }
 
+    /** Lo que la revisión automática leyó en el comprobante. */
+    @GetMapping(value = "/{id}/receipt-check", produces = org.springframework.http.MediaType.APPLICATION_JSON_VALUE)
+    public org.springframework.http.ResponseEntity<String> receiptCheck(@PathVariable UUID id) {
+        String check = service.receiptCheckOf(id);
+        return check == null
+                ? org.springframework.http.ResponseEntity.noContent().build()
+                : org.springframework.http.ResponseEntity.ok(check);
+    }
+
     /** Borra el pedido por completo y devuelve su stock; solo super administrador. */
     @DeleteMapping("/{id}")
     public org.springframework.http.ResponseEntity<Void> delete(@PathVariable UUID id) {

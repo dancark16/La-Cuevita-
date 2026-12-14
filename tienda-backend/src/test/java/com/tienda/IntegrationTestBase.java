@@ -186,7 +186,9 @@ public abstract class IntegrationTestBase {
     }
 
     protected ResultActions uploadReceipt(String token, UUID orderId) throws Exception {
-        byte[] pdf = "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF".getBytes(StandardCharsets.US_ASCII);
+        // Cada archivo es distinto: el sistema no acepta el mismo comprobante en dos pedidos
+        byte[] pdf = ("%PDF-1.4\n%" + java.util.UUID.randomUUID() + "\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF")
+                .getBytes(StandardCharsets.US_ASCII);
         MockMultipartFile file = new MockMultipartFile("file", "comprobante.pdf", "application/pdf", pdf);
         return mvc.perform(multipart("/api/orders/" + orderId + "/receipt").file(file)
                 .header("Authorization", "Bearer " + token));
