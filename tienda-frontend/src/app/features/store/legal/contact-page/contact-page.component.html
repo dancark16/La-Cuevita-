@@ -45,6 +45,15 @@
     }
   </div>
 
+  @if (info.address()) {
+    <div class="map">
+      <iframe class="map__frame" [src]="mapUrl" title="Mapa del local La Cuevita" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      <a class="map__go" [href]="mapLink" target="_blank" rel="noopener">
+        <span class="material-icons" aria-hidden="true">directions</span>Cómo llegar
+      </a>
+    </div>
+  }
+
   @if (!info.whatsappNumber() && !info.instagram() && !info.email() && !info.address()) {
     <p class="empty">Muy pronto tendrás aquí nuestros datos de contacto.</p>
   }
