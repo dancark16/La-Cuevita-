@@ -163,7 +163,8 @@ public abstract class IntegrationTestBase {
         Map<String, Object> body = new HashMap<>();
         body.put("customerProfile", Map.of("idType", "CEDULA", "idNumber", uniqueIdNumber(token),
                 "firstName", "Ana", "lastName", "Prueba", "phone", "0999999999"));
-        body.put("address", Map.of("line1", "Av. Siempre Viva 123", "city", "Quito", "province", "Pichincha"));
+        // Por defecto la clienta retira en el local: así el total es solo el de las prendas
+        body.put("deliveryMethod", "PICKUP");
         body.put("items", items);
         if (couponCode != null) {
             body.put("couponCode", couponCode);

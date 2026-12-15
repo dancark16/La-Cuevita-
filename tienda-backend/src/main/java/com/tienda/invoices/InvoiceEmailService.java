@@ -162,17 +162,26 @@ public class InvoiceEmailService {
         if (order.getDiscount() != null && order.getDiscount().signum() > 0) {
             body.append(total("Descuento", "-" + money(order.getDiscount()), false));
         }
+        if (order.getShippingCost() != null && order.getShippingCost().signum() > 0) {
+            body.append(total("Envío", money(order.getShippingCost()), false));
+        }
         body.append(total("Total pagado", money(invoice.getTotal()), true)).append("</table>");
 
         String address = address(order);
-        if (!address.isBlank()) {
+        boolean pickup = order.getAddress() == null;
+        if (pickup) {
+            body.append("<div style=\"margin-top:22px;padding:14px 16px;border-left:4px solid #ff4fa3;background:#fff5fa;border-radius:0 10px 10px 0\">")
+                    .append("<div style=\"font-size:11px;font-weight:bold;letter-spacing:1px;color:#b3256d\">ENTREGA</div>")
+                    .append("<div style=\"margin-top:4px;font-size:14px;line-height:1.5\">Retiras tu pedido en el local. Te avisamos cuando est&eacute; listo.</div></div>");
+        } else if (!address.isBlank()) {
             body.append("<div style=\"margin-top:22px;padding:14px 16px;border-left:4px solid #ff4fa3;background:#fff5fa;border-radius:0 10px 10px 0\">")
                     .append("<div style=\"font-size:11px;font-weight:bold;letter-spacing:1px;color:#b3256d\">DIRECCIÓN DE ENTREGA</div>")
                     .append("<div style=\"margin-top:4px;font-size:14px;line-height:1.5\">").append(EmailLayout.esc(address)).append("</div></div>");
         }
 
         body.append("<div style=\"margin-top:22px;font-size:14px;line-height:1.9;color:#4a5d78\"><b style=\"color:#14284b\">¿Qué sigue?</b><br>")
-                .append("1. Preparamos tu pedido.<br>2. Te avisamos por correo cuando salga, con los datos para seguirlo.<br>")
+                .append(pickup ? "1. Preparamos tu pedido.<br>2. Te avisamos por correo cuando est&eacute; listo para retirar.<br>"
+                        : "1. Preparamos tu pedido.<br>2. Te avisamos por correo cuando salga, con los datos para seguirlo.<br>")
                 .append("3. Puedes revisar su estado cuando quieras con el botón de abajo.</div>")
                 .append(EmailLayout.button(orderUrl, "Ver mi pedido", "#ff4fa3"))
                 .append(EmailLayout.fallbackLink(orderUrl));
@@ -193,6 +202,9 @@ public class InvoiceEmailService {
         for (OrderItem item : order.getItems()) {
             text.append("\n- ").append(item.getQuantity()).append(" x ").append(item.getVariant().getProduct().getName())
                     .append(" (").append(options(item)).append("): ").append(money(item.getSubtotal()));
+        }
+        if (order.getShippingCost() != null && order.getShippingCost().signum() > 0) {
+            text.append("\nEnvío: ").append(money(order.getShippingCost()));
         }
         return text.append("\n\nTotal pagado: ").append(money(invoice.getTotal()))
                 .append("\n\nVer mi pedido: ").append(orderUrl)

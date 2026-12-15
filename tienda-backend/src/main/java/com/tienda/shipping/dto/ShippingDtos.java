@@ -1,8 +1,11 @@
 package com.tienda.shipping.dto;
 
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -39,6 +42,19 @@ public final class ShippingDtos {
     }
 
     public record TrackingEventResponse(UUID id, String message, Instant createdAt) {
+    }
+
+    /** Cuánto cuesta enviar un pedido a un destino (IVA incluido). */
+    public record ShippingQuote(BigDecimal cost, String zoneCode, String zoneName, int billedKg) {
+    }
+
+    public record ShippingZoneResponse(String code, String name, BigDecimal basePrice, BigDecimal extraKgPrice, int cities) {
+    }
+
+    public record ShippingZoneUpdate(
+            @NotNull @DecimalMin("0.00") @jakarta.validation.constraints.DecimalMax("999.99") BigDecimal basePrice,
+            @NotNull @DecimalMin("0.00") @jakarta.validation.constraints.DecimalMax("999.99") BigDecimal extraKgPrice
+    ) {
     }
 
     /** Lo que ve la clienta (y el administrador) sobre el envío de un pedido. */

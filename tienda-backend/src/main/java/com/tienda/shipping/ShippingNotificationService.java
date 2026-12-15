@@ -78,8 +78,9 @@ public class ShippingNotificationService {
             return;
         }
         boolean first = update == null;
+        boolean pickup = order.getAddress() == null;
         String subject = first
-                ? "Tu pedido #" + order.getOrderNumber() + " va en camino"
+                ? "Tu pedido #" + order.getOrderNumber() + (pickup ? " está listo para retirar" : " va en camino")
                 : "Novedad de tu pedido #" + order.getOrderNumber();
         try {
             MimeMessage message = mailSender.getObject().createMimeMessage();
@@ -99,9 +100,11 @@ public class ShippingNotificationService {
     }
 
     private String html(Order order, String update) {
-        String title = update == null ? "¡Tu pedido va en camino!" : "Novedad de tu pedido";
+        boolean pickup = order.getAddress() == null;
+        String title = update == null ? (pickup ? "¡Tu pedido está listo!" : "¡Tu pedido va en camino!") : "Novedad de tu pedido";
         String intro = update == null
-                ? "Ya despachamos tu pedido #" + order.getOrderNumber() + ". Aquí tienes los datos para seguirlo."
+                ? (pickup ? "Tu pedido #" + order.getOrderNumber() + " ya está listo para que lo retires en el local."
+                        : "Ya despachamos tu pedido #" + order.getOrderNumber() + ". Aquí tienes los datos para seguirlo.")
                 : esc(update);
         StringBuilder rows = new StringBuilder();
         if (order.getCarrierName() != null) {
@@ -130,7 +133,8 @@ public class ShippingNotificationService {
 
     private String plain(Order order, String update) {
         StringBuilder text = new StringBuilder(update == null
-                ? "¡Tu pedido #" + order.getOrderNumber() + " va en camino!"
+                ? (order.getAddress() == null ? "¡Tu pedido #" + order.getOrderNumber() + " está listo para retirar en el local!"
+                        : "¡Tu pedido #" + order.getOrderNumber() + " va en camino!")
                 : "Novedad de tu pedido #" + order.getOrderNumber() + ": " + update);
         if (order.getCarrierName() != null) {
             text.append("\nTransportista: ").append(order.getCarrierName());

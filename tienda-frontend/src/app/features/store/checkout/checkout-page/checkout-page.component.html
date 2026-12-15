@@ -47,13 +47,42 @@
           <div class="field">
             <label class="field__label" for="co-phone">WhatsApp / celular</label>
             <input id="co-phone" class="field__input" [class.field__input--invalid]="invalid('phone')" formControlName="phone" type="tel" autocomplete="tel" placeholder="0991234567" />
-            <span class="field__hint">Te escribiremos por aquí para confirmar tu pedido y coordinar el envío.</span>
+            <span class="field__hint">Te escribiremos por aquí para confirmar tu pedido y avisarte cuando esté listo.</span>
             @if (invalid('phone')) {
               <span class="field__error">Ingresa un número válido</span>
             }
           </div>
         </section>
 
+        <section class="block">
+          <h2 class="block__title"><span class="slash" aria-hidden="true">/</span>¿Cómo recibes tu pedido?</h2>
+          <div class="delivery" role="radiogroup" aria-label="Forma de entrega">
+            <label class="delivery__option" [class.delivery__option--on]="delivery() === 'SHIPPING'">
+              <input type="radio" name="delivery" value="SHIPPING" [checked]="delivery() === 'SHIPPING'" (change)="setDelivery('SHIPPING')" />
+              <span class="material-icons" aria-hidden="true">local_shipping</span>
+              <span class="delivery__text">
+                <strong>Envío a domicilio</strong>
+                <small>Lo calculamos según tu ciudad y el tamaño del pedido</small>
+              </span>
+            </label>
+            <label class="delivery__option" [class.delivery__option--on]="delivery() === 'PICKUP'">
+              <input type="radio" name="delivery" value="PICKUP" [checked]="delivery() === 'PICKUP'" (change)="setDelivery('PICKUP')" />
+              <span class="material-icons" aria-hidden="true">storefront</span>
+              <span class="delivery__text">
+                <strong>Retiro en el local</strong>
+                <small>Sin costo de envío</small>
+              </span>
+            </label>
+          </div>
+          @if (delivery() === 'PICKUP') {
+            <p class="delivery__note">
+              Retiras tu pedido en
+              <strong>{{ headOfficeAddress() || 'nuestro local' }}</strong>. Te avisamos cuando esté listo.
+            </p>
+          }
+        </section>
+
+        @if (delivery() === 'SHIPPING') {
         <section class="block">
           <h2 class="block__title"><span class="slash" aria-hidden="true">/</span>Dirección de entrega</h2>
 
@@ -68,7 +97,12 @@
           <div class="row">
             <div class="field">
               <label class="field__label" for="co-city">Ciudad</label>
-              <input id="co-city" class="field__input" [class.field__input--invalid]="invalid('city')" formControlName="city" autocomplete="address-level2" />
+              <input id="co-city" class="field__input" [class.field__input--invalid]="invalid('city')" formControlName="city" autocomplete="address-level2" list="co-city-list" />
+              <datalist id="co-city-list">
+                @for (city of cities(); track city) {
+                  <option [value]="city"></option>
+                }
+              </datalist>
               @if (invalid('city')) {
                 <span class="field__error">Ingresa tu ciudad</span>
               }
@@ -87,6 +121,7 @@
             <input id="co-reference" class="field__input" formControlName="reference" placeholder="Cerca de..., casa de color..." />
           </div>
         </section>
+        }
       </div>
 
       <aside class="summary">
@@ -103,9 +138,23 @@
           }
         </ul>
 
+        <p class="summary__row">
+          <span>Subtotal</span>
+          <span>{{ cart.subtotal() | currency: 'USD' }}</span>
+        </p>
+        <p class="summary__row">
+          <span>Envío</span>
+          @if (delivery() === 'PICKUP') {
+            <span>Gratis · retiro en local</span>
+          } @else if (quote()) {
+            <span>{{ shippingCost() | currency: 'USD' }}</span>
+          } @else {
+            <span class="summary__pending">{{ quoting() ? 'Calculando...' : 'Elige tu provincia' }}</span>
+          }
+        </p>
         <p class="summary__row summary__row--total">
           <span>Total</span>
-          <strong>{{ cart.subtotal() | currency: 'USD' }}</strong>
+          <strong>{{ total() | currency: 'USD' }}</strong>
         </p>
         <div class="methods">
           <p class="methods__title">Formas de pago</p>
@@ -124,7 +173,7 @@
         </div>
 
         <p class="summary__note">
-          Precios con IVA incluido. El envío se coordina contigo por WhatsApp. En el siguiente paso verás
+          Precios con IVA incluido; el envío ya va dentro del total y de tu factura. En el siguiente paso verás
           los números de cuenta y subirás tu comprobante.
         </p>
 
@@ -152,7 +201,7 @@
         <div class="paybar">
           <div class="paybar__total">
             <small>Total</small>
-            <strong>{{ cart.subtotal() | currency: 'USD' }}</strong>
+            <strong>{{ total() | currency: 'USD' }}</strong>
           </div>
           <button type="submit" class="paybar__go" [disabled]="submitting()">
             {{ submitting() ? 'Creando...' : 'Confirmar' }}

@@ -30,7 +30,7 @@ public class Order {
     private Customer customer;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "address_id", nullable = false)
+    @JoinColumn(name = "address_id")
     private Address address;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -49,6 +49,16 @@ public class Order {
 
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal total;
+
+    @Builder.Default
+    @Enumerated(EnumType.STRING)
+    @Column(name = "delivery_method", nullable = false, length = 10)
+    private DeliveryMethod deliveryMethod = DeliveryMethod.SHIPPING;
+
+    /** Costo del envío, ya incluido en el total (IVA incluido). */
+    @Builder.Default
+    @Column(name = "shipping_cost", nullable = false, precision = 10, scale = 2)
+    private BigDecimal shippingCost = BigDecimal.ZERO;
 
     @Column(name = "order_number", nullable = false, updatable = false, unique = true)
     private Long orderNumber;

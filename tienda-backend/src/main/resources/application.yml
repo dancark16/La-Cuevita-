@@ -47,6 +47,9 @@ springdoc:
     path: /v3/api-docs
 
 app:
+  shipping:
+    # Peso estimado de cada prenda para calcular el envío (el courier cobra mínimo 2 kg)
+    item-weight-kg: ${SHIPPING_ITEM_WEIGHT_KG:0.4}
   security:
     # Intentos fallidos seguidos de una cuenta antes de bloquearla un rato
     login-max-failures: ${LOGIN_MAX_FAILURES:5}

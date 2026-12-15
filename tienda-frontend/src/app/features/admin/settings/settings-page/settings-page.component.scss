@@ -181,3 +181,26 @@
 .carriers__hint {
   margin-bottom: 1rem;
 }
+
+.zone {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.zone__prices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.zone__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.8rem;
+
+  input {
+    width: 7rem;
+  }
+}

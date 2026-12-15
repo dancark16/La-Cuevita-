@@ -21,6 +21,8 @@ public record OrderResponse(
         BigDecimal subtotal,
         BigDecimal discount,
         BigDecimal total,
+        String deliveryMethod,
+        BigDecimal shippingCost,
         String paymentMethod,
         boolean hasReceipt,
         Instant receiptUploadedAt,

@@ -11,9 +11,11 @@ import java.util.List;
 public record CheckoutRequest(
         @Valid
         CustomerProfileRequest customerProfile,
-        @NotNull
+        /** Solo se pide cuando el pedido se envía; al retirar en el local va vacío. */
         @Valid
         AddressRequest address,
+        /** PICKUP (retira en el local) o SHIPPING (envío). Sin dato se toma como envío. */
+        String deliveryMethod,
         @NotEmpty
         @Valid
         List<OrderItemRequest> items,

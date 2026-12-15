@@ -414,3 +414,10 @@ textarea.field__input {
 .checks__item--review .material-icons {
   color: #b45309;
 }
+
+.shipping-line {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.75rem;
+  font-size: 0.95rem;
+}

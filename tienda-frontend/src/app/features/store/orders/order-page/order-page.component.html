@@ -48,7 +48,7 @@
           <span class="banner__icon material-icons" aria-hidden="true">celebration</span>
           <div>
             <strong>¡Recibimos tu pago!</strong>
-            <p>Estamos preparando tu pedido y te escribiremos por WhatsApp para coordinar el envío.</p>
+            <p>Estamos preparando tu pedido y te avisaremos por correo y WhatsApp cuando esté listo.</p>
           </div>
         </div>
         <app-spam-notice class="spam-notice">Te enviamos el comprobante de tu compra al correo de tu cuenta.</app-spam-notice>
@@ -189,16 +189,24 @@
               </li>
             }
           </ul>
+          <p class="shipping-line">
+            <span>{{ o.deliveryMethod === 'PICKUP' ? 'Retiro en local' : 'Envío' }}</span>
+            <span>{{ o.shippingCost > 0 ? (o.shippingCost | currency: 'USD') : 'Gratis' }}</span>
+          </p>
           <p class="total"><span>Total</span><strong>{{ o.total | currency: 'USD' }}</strong></p>
 
           <h3 class="card__subtitle">Entrega</h3>
-          <p class="address">
-            {{ o.address.line1 }}<br />
-            {{ o.address.city }}, {{ o.address.province }}
-            @if (o.address.reference) {
-              <br /><small>{{ o.address.reference }}</small>
-            }
-          </p>
+          @if (o.address; as a) {
+            <p class="address">
+              {{ a.line1 }}<br />
+              {{ a.city }}, {{ a.province }}
+              @if (a.reference) {
+                <br /><small>{{ a.reference }}</small>
+              }
+            </p>
+          } @else {
+            <p class="address">Retiras en el local. Te avisamos cuando esté listo.</p>
+          }
           @if (hasInvoice()) {
             <button type="button" class="invoice-btn" [disabled]="invoiceBusy()" (click)="downloadInvoice()">
               <span class="material-icons" aria-hidden="true">description</span>

@@ -1,13 +1,16 @@
 import { SelectComponent, SelectOption } from '../../../../shared/components/select/select.component';
 import { HttpErrorResponse } from '@angular/common/http';
 import { CurrencyPipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, debounceTime, of, switchMap } from 'rxjs';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { StoreSettingsService } from '../../../../core/settings/store-settings.service';
 import { CartService } from '../../cart/cart.service';
 import { OrderApiService } from '../../orders/order-api.service';
-import { CheckoutPayload, IdentificationType } from '../../../../shared/models/order.model';
+import { ShippingApiService, ShippingQuote } from '../shipping-api.service';
+import { CheckoutPayload, DeliveryMethod, IdentificationType } from '../../../../shared/models/order.model';
 
 const PROVINCES = [
   'Azuay', 'Bolívar', 'Cañar', 'Carchi', 'Chimborazo', 'Cotopaxi', 'El Oro', 'Esmeraldas',
@@ -27,6 +30,7 @@ export class CheckoutPageComponent {
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
   private readonly orders = inject(OrderApiService);
+  private readonly shippingApi = inject(ShippingApiService);
   readonly cart = inject(CartService);
 
   readonly provinces = PROVINCES;
@@ -39,6 +43,14 @@ export class CheckoutPageComponent {
   private readonly settings = inject(StoreSettingsService).settings;
   readonly bankNames = computed(() => this.settings().bankNames);
   readonly payphoneEnabled = computed(() => this.settings().payphoneEnabled);
+  readonly headOfficeAddress = computed(() => this.settings().headOfficeAddress);
+  readonly delivery = signal<DeliveryMethod>('SHIPPING');
+  readonly quote = signal<ShippingQuote | null>(null);
+  readonly quoting = signal(false);
+  readonly cities = signal<string[]>([]);
+  /** Envío que se suma al total: cero si retira en el local o si aún no eligió ciudad. */
+  readonly shippingCost = computed(() => (this.delivery() === 'SHIPPING' ? (this.quote()?.cost ?? 0) : 0));
+  readonly total = computed(() => this.cart.subtotal() + this.shippingCost());
   readonly submitting = signal(false);
   readonly errorMessage = signal<string | null>(null);
 
@@ -54,6 +66,52 @@ export class CheckoutPageComponent {
     reference: [''],
     accept: [false, Validators.requiredTrue],
   });
+
+  constructor() {
+    // Al cambiar provincia o ciudad se vuelve a calcular el envío
+    const province$ = this.form.controls.province.valueChanges;
+    province$.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((province) => {
+      this.cities.set([]);
+      if (province) {
+        this.shippingApi.cities(province).pipe(catchError(() => of([] as string[]))).subscribe((list) => this.cities.set(list));
+      }
+    });
+    this.form.valueChanges
+      .pipe(
+        debounceTime(300),
+        switchMap((value) => {
+          const province = value.province ?? '';
+          if (this.delivery() !== 'SHIPPING' || !province) {
+            this.quote.set(null);
+            return of(null);
+          }
+          const units = this.cart.lines().reduce((sum, line) => sum + line.quantity, 0);
+          this.quoting.set(true);
+          return this.shippingApi.quote(province, value.city ?? '', units).pipe(catchError(() => of(null)));
+        }),
+        takeUntilDestroyed(inject(DestroyRef)),
+      )
+      .subscribe((quote) => {
+        this.quoting.set(false);
+        this.quote.set(quote);
+      });
+  }
+
+  setDelivery(method: DeliveryMethod): void {
+    this.delivery.set(method);
+    const pickup = method === 'PICKUP';
+    for (const name of ['line1', 'city', 'province'] as const) {
+      const control = this.form.controls[name];
+      if (pickup) {
+        control.clearValidators();
+      } else {
+        control.setValidators(Validators.required);
+      }
+      control.updateValueAndValidity({ emitEvent: false });
+    }
+    // Vuelve a calcular con los datos que ya hay escritos
+    this.form.updateValueAndValidity();
+  }
 
   invalid(name: keyof typeof this.form.controls): boolean {
     const control = this.form.controls[name];
@@ -80,13 +138,17 @@ export class CheckoutPageComponent {
         businessName: isCompany ? value.firstName.trim() : null,
         phone: value.phone.trim(),
       },
-      address: {
-        line1: value.line1.trim(),
-        line2: null,
-        city: value.city.trim(),
-        province: value.province,
-        reference: value.reference.trim() || null,
-      },
+      deliveryMethod: this.delivery(),
+      address:
+        this.delivery() === 'PICKUP'
+          ? null
+          : {
+              line1: value.line1.trim(),
+              line2: null,
+              city: value.city.trim(),
+              province: value.province,
+              reference: value.reference.trim() || null,
+            },
       items: this.cart.lines().map((line) => ({ variantId: line.variantId, quantity: line.quantity })),
     };
 

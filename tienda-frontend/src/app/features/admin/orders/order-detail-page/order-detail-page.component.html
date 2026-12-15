@@ -72,6 +72,10 @@
               </tbody>
             </table>
           </div>
+          <p class="shipping-line">
+            <span>{{ o.deliveryMethod === 'PICKUP' ? 'Retiro en local' : 'Envío' }}</span>
+            <span>{{ o.shippingCost > 0 ? (o.shippingCost | currency: 'USD') : 'Gratis' }}</span>
+          </p>
           <p class="total"><span>Total a cobrar</span><strong>{{ o.total | currency: 'USD' }}</strong></p>
         </section>
 
@@ -137,7 +141,7 @@
             @if (canShip()) {
               <button type="button" class="button button--primary" [disabled]="busy()" (click)="openNote('ship')">
                 <span class="material-icons" aria-hidden="true">local_shipping</span>
-                Marcar como enviado
+                {{ o.deliveryMethod === 'PICKUP' ? 'Listo para retirar' : 'Marcar como enviado' }}
               </button>
             }
             @if (o.status === 'SHIPPED') {
@@ -239,14 +243,19 @@
 
         <section class="card">
           <h2 class="card__title"><span class="slash" aria-hidden="true">/</span>Entrega</h2>
-          <p class="address">
-            {{ o.address.line1 }}<br />
-            {{ o.address.city }}, {{ o.address.province }}
-            @if (o.address.reference) {
-              <br /><small class="muted">{{ o.address.reference }}</small>
-            }
-          </p>
-          <p class="muted-text">El envío se coordina y cobra aparte por WhatsApp.</p>
+          @if (o.address; as a) {
+            <p class="address">
+              {{ a.line1 }}<br />
+              {{ a.city }}, {{ a.province }}
+              @if (a.reference) {
+                <br /><small class="muted">{{ a.reference }}</small>
+              }
+            </p>
+            <p class="muted-text">Envío por {{ o.shippingCost | currency: 'USD' }} ya incluido en el total.</p>
+          } @else {
+            <p class="address"><strong>Retiro en el local</strong></p>
+            <p class="muted-text">La clienta retira el pedido: no hay dirección ni envío.</p>
+          }
         </section>
       </aside>
     </div>

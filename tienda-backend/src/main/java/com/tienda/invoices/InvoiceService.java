@@ -132,7 +132,10 @@ public class InvoiceService {
                 item.getUnitPrice(),
                 taxRate,
                 item.getSubtotal()))
-                .toList();
+                .collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new));
+        if (order.getShippingCost() != null && order.getShippingCost().signum() > 0) {
+            lines.add(new InvoiceLineCommand("Envío", 1, order.getShippingCost(), taxRate, order.getShippingCost()));
+        }
 
         String customerName = (customer.getBusinessName() != null && !customer.getBusinessName().isBlank())
                 ? customer.getBusinessName()
@@ -145,7 +148,7 @@ public class InvoiceService {
                 customerName,
                 customer.getEmail(),
                 customer.getPhone(),
-                order.getAddress().getLine1(),
+                order.getAddress() != null ? order.getAddress().getLine1() : "Retiro en local",
                 lines,
                 "N/A",
                 baseImponible,

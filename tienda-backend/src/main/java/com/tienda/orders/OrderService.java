@@ -11,6 +11,7 @@ import com.tienda.orders.dto.OrderResponse;
 import com.tienda.products.variant.ProductVariant;
 import com.tienda.products.variant.ProductVariantRepository;
 import com.tienda.products.variant.VariantStatus;
+import com.tienda.shipping.ShippingQuoteService;
 import com.tienda.users.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -35,6 +36,7 @@ public class OrderService {
     private final StockReservationService stockReservation;
     private final CouponRepository couponRepository;
     private final OrderMapper orderMapper;
+    private final ShippingQuoteService shippingQuotes;
 
     @Transactional
     public OrderResponse checkout(CheckoutRequest request, User user) {
@@ -42,7 +44,11 @@ public class OrderService {
         if (customer.getPhone() == null || customer.getPhone().isBlank()) {
             throw new IllegalArgumentException("Indica un teléfono (WhatsApp) para coordinar tu pedido");
         }
-        Address address = customerService.addAddress(customer, request.address());
+        DeliveryMethod delivery = "PICKUP".equalsIgnoreCase(request.deliveryMethod()) ? DeliveryMethod.PICKUP : DeliveryMethod.SHIPPING;
+        if (delivery == DeliveryMethod.SHIPPING && request.address() == null) {
+            throw new IllegalArgumentException("Indica la dirección de entrega o elige retirar en el local");
+        }
+        Address address = delivery == DeliveryMethod.SHIPPING ? customerService.addAddress(customer, request.address()) : null;
 
         List<OrderItem> items = new ArrayList<>();
         BigDecimal subtotal = BigDecimal.ZERO;
@@ -79,7 +85,14 @@ public class OrderService {
             discount = calculateDiscount(coupon, subtotal);
         }
 
-        BigDecimal total = subtotal.subtract(discount).max(BigDecimal.ZERO);
+        // El envío lo calcula el servidor (nunca se confía en un valor que mande el navegador)
+        BigDecimal shippingCost = BigDecimal.ZERO;
+        if (delivery == DeliveryMethod.SHIPPING) {
+            int units = request.items().stream().mapToInt(OrderItemRequest::quantity).sum();
+            shippingCost = shippingQuotes.quote(request.address().province(), request.address().city(), units).cost();
+        }
+
+        BigDecimal total = subtotal.subtract(discount).max(BigDecimal.ZERO).add(shippingCost);
 
         Order order = Order.builder()
                 .customer(customer)
@@ -91,6 +104,8 @@ public class OrderService {
                 .subtotal(subtotal)
                 .discount(discount)
                 .total(total)
+                .deliveryMethod(delivery)
+                .shippingCost(shippingCost)
                 .build();
 
         items.forEach(item -> item.setOrder(order));

@@ -10,6 +10,7 @@ import { httpErrorMessage } from '../../../../shared/util/http-error';
 import { AdminSettings, AdminSettingsService, BillingProfile } from '../admin-settings.service';
 import { CarrierModalComponent } from '../carrier-modal/carrier-modal.component';
 import { Carrier, CarriersService } from '../carriers.service';
+import { ShippingZone, ShippingZonesService } from '../shipping-zones.service';
 import { BankAccountModalComponent } from '../bank-account-modal/bank-account-modal.component';
 
 @Component({
@@ -27,6 +28,31 @@ export class SettingsPageComponent implements OnInit {
   private readonly notify = inject(NotificationService);
 
   readonly logoOf = bankLogo;
+  private readonly zonesApi = inject(ShippingZonesService);
+  readonly zones = signal<ShippingZone[]>([]);
+  readonly savingZone = signal<string | null>(null);
+
+  saveZone(zone: ShippingZone, base: string, extra: string): void {
+    const basePrice = Number(base.replace(',', '.'));
+    const extraKgPrice = Number(extra.replace(',', '.'));
+    if (!Number.isFinite(basePrice) || !Number.isFinite(extraKgPrice) || basePrice < 0 || extraKgPrice < 0) {
+      this.notify.error('Escribe precios válidos, por ejemplo 6.16');
+      return;
+    }
+    this.savingZone.set(zone.code);
+    this.zonesApi.update(zone.code, basePrice, extraKgPrice).subscribe({
+      next: (saved) => {
+        this.savingZone.set(null);
+        this.zones.update((list) => list.map((z) => (z.code === saved.code ? saved : z)));
+        this.notify.success(`Precio de la zona ${saved.name} guardado`);
+      },
+      error: (error) => {
+        this.savingZone.set(null);
+        this.notify.error(httpErrorMessage(error));
+      },
+    });
+  }
+
   private readonly carriersApi = inject(CarriersService);
   readonly carriers = signal<Carrier[]>([]);
   readonly carrierModalOpen = signal(false);
@@ -180,6 +206,7 @@ export class SettingsPageComponent implements OnInit {
 
   private load(): void {
     this.loadCarriers();
+    this.zonesApi.list().subscribe({ next: (list) => this.zones.set(list), error: () => undefined });
     this.api.getBilling().subscribe({
       next: (billing) =>
         this.billingForm.setValue({

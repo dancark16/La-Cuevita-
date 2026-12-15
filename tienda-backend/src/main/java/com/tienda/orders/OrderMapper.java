@@ -18,7 +18,7 @@ public class OrderMapper {
                 .map(this::toItemResponse)
                 .toList();
 
-        AddressSummary address = new AddressSummary(
+        AddressSummary address = order.getAddress() == null ? null : new AddressSummary(
                 order.getAddress().getLine1(),
                 order.getAddress().getLine2(),
                 order.getAddress().getCity(),
@@ -39,6 +39,8 @@ public class OrderMapper {
                 order.getSubtotal(),
                 order.getDiscount(),
                 order.getTotal(),
+                order.getDeliveryMethod().name(),
+                order.getShippingCost(),
                 order.getPaymentMethod(),
                 order.getReceiptFile() != null,
                 order.getReceiptUploadedAt(),
