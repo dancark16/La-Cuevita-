@@ -75,13 +75,4 @@
       </a>
     </div>
   }
-
-  @if (info.legalName() || info.ruc()) {
-    <dl class="business">
-      <div><dt>Razón social</dt><dd>{{ info.legalName() || info.name() }}</dd></div>
-      @if (info.ruc()) {
-        <div><dt>RUC</dt><dd>{{ info.ruc() }}</dd></div>
-      }
-    </dl>
-  }
 </div>
