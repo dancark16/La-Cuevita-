@@ -2,6 +2,8 @@ import { httpErrorMessage } from '../../../../shared/util/http-error';
 import { InvoiceFilesService } from '../../../../shared/services/invoice-files.service';
 import { NotificationService } from '../../../../shared/services/notification.service';
 import { CurrencyPipe, DatePipe } from '@angular/common';
+import { MatDialog } from '@angular/material/dialog';
+import { confirmAction } from '../../../../shared/components/confirm-dialog.component';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -28,6 +30,7 @@ export class OrderPageComponent {
   private readonly api = inject(OrderApiService);
   private readonly invoices = inject(InvoiceFilesService);
   private readonly notify = inject(NotificationService);
+  private readonly dialog = inject(MatDialog);
   readonly invoiceBusy = signal(false);
 
   /** Id del pedido, tomado de la ruta /pedido/:id. */
@@ -145,12 +148,22 @@ export class OrderPageComponent {
 
   cancel(): void {
     const order = this.order();
-    if (!order || !confirm('¿Cancelar este pedido? Esta acción no se puede deshacer.')) {
+    if (!order) {
       return;
     }
-    this.api.cancel(order.id).subscribe({
-      next: (updated) => this.order.set(updated),
-      error: () => this.message.set({ kind: 'error', text: 'No se pudo cancelar el pedido.' }),
+    confirmAction(this.dialog, {
+      title: 'Cancelar pedido',
+      message: `Se cancelará tu pedido #${order.orderNumber} y se liberarán las prendas. Esta acción no se puede deshacer.`,
+      confirmLabel: 'Cancelar pedido',
+      tone: 'danger',
+    }).subscribe((confirmed) => {
+      if (!confirmed) {
+        return;
+      }
+      this.api.cancel(order.id).subscribe({
+        next: (updated) => this.order.set(updated),
+        error: () => this.message.set({ kind: 'error', text: 'No se pudo cancelar el pedido.' }),
+      });
     });
   }
 
