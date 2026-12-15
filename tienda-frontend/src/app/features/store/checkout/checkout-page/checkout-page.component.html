@@ -75,10 +75,21 @@
             </label>
           </div>
           @if (delivery() === 'PICKUP') {
-            <p class="delivery__note">
-              Retiras tu pedido en
-              <strong>{{ headOfficeAddress() || 'nuestro local' }}</strong>. Te avisamos cuando esté listo.
-            </p>
+            <div class="pickup">
+              <div class="pickup__info">
+                <span class="pickup__icon material-icons" aria-hidden="true">place</span>
+                <p class="pickup__text">
+                  <small>Retiras tu pedido en</small>
+                  <strong>{{ headOfficeAddress() || 'nuestro local' }}</strong>
+                  <small>Te avisamos cuando esté listo.</small>
+                </p>
+              </div>
+              <iframe class="pickup__map" [src]="mapUrl" title="Mapa del local La Cuevita" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+              <a class="button button--outline pickup__link" [href]="mapLink" target="_blank" rel="noopener">
+                <span class="material-icons" aria-hidden="true">directions</span>
+                Cómo llegar
+              </a>
+            </div>
           }
         </section>
 

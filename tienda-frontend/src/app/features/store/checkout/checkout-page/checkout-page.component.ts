@@ -5,6 +5,7 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, debounceTime, of, switchMap } from 'rxjs';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { StoreSettingsService } from '../../../../core/settings/store-settings.service';
 import { CartService } from '../../cart/cart.service';
@@ -43,6 +44,11 @@ export class CheckoutPageComponent {
   private readonly settings = inject(StoreSettingsService).settings;
   readonly bankNames = computed(() => this.settings().bankNames);
   readonly payphoneEnabled = computed(() => this.settings().payphoneEnabled);
+  /** Ubicación del local (La Cuevita, Machala) para el mapa del retiro. */
+  readonly mapUrl: SafeResourceUrl = inject(DomSanitizer).bypassSecurityTrustResourceUrl(
+    'https://maps.google.com/maps?q=-3.2570556,-79.9557306&z=17&output=embed',
+  );
+  readonly mapLink = 'https://maps.app.goo.gl/57d3mqziU7fgSEg36';
   readonly headOfficeAddress = computed(() => this.settings().headOfficeAddress);
   readonly delivery = signal<DeliveryMethod>('SHIPPING');
   readonly quote = signal<ShippingQuote | null>(null);
