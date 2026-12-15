@@ -6,12 +6,6 @@
 
   <dl class="facts">
     <div><dt>Tienda</dt><dd>{{ info.name() }}</dd></div>
-    @if (info.legalName()) {
-      <div><dt>Razón social</dt><dd>{{ info.legalName() }}</dd></div>
-    }
-    @if (info.ruc()) {
-      <div><dt>RUC</dt><dd>{{ info.ruc() }}</dd></div>
-    }
     @if (info.address()) {
       <div><dt>Dirección</dt><dd>{{ info.address() }}</dd></div>
     }
