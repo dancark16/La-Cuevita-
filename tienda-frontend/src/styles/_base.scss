@@ -65,7 +65,10 @@ html {
 
 body {
     -webkit-tap-highlight-color: transparent;
+    // 'hidden' hace que el body sea quien scrollea y los modales (que bloquean el scroll de la página) recortan todo;
+    // 'clip' corta lo que se sale a los lados sin crear otro contenedor de scroll
     overflow-x: hidden;
+    overflow-x: clip;
 }
 
 a,
