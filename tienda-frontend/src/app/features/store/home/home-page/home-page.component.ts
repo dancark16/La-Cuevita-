@@ -54,7 +54,7 @@ export class HomePageComponent implements OnInit {
           // Primero los que tienen foto y stock, luego los demás con stock, y al final los agotados.
           const rank = (product: StoreProductSummary): number =>
             (product.inStock ? 0 : 2) + (product.imageUrl ? 0 : 1);
-          this.featured.set([...page.content].sort((a, b) => rank(a) - rank(b)).slice(0, 4));
+          this.featured.set([...page.content].sort((a, b) => rank(a) - rank(b)).slice(0, 10));
           this.loading.set(false);
         },
         error: () => this.loading.set(false),

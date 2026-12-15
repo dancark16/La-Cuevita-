@@ -7,16 +7,24 @@
     </a>
   </div>
 
-  <div class="featured__grid">
-    @if (loading) {
-      @for (item of skeletons; track $index) {
-        <app-product-card-skeleton />
+  <div class="featured__carousel" (mouseenter)="stopAutoplay()" (mouseleave)="startAutoplay()" (touchstart)="stopAutoplay()" (focusin)="stopAutoplay()">
+    <button type="button" class="featured__arrow featured__arrow--prev" aria-label="Productos anteriores" (click)="move(-1)">
+      <span class="material-icons" aria-hidden="true">chevron_left</span>
+    </button>
+    <div #track class="featured__grid" tabindex="-1">
+      @if (loading) {
+        @for (item of skeletons; track $index) {
+          <div class="featured__item"><app-product-card-skeleton /></div>
+        }
+      } @else {
+        @for (product of products; track product.id) {
+          <div class="featured__item"><app-product-card [product]="product" /></div>
+        }
       }
-    } @else {
-      @for (product of products; track product.id) {
-        <app-product-card [product]="product" />
-      }
-    }
+    </div>
+    <button type="button" class="featured__arrow featured__arrow--next" aria-label="Más productos" (click)="move(1)">
+      <span class="material-icons" aria-hidden="true">chevron_right</span>
+    </button>
   </div>
 
   @if (!loading && products.length === 0) {

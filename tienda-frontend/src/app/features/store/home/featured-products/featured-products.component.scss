@@ -42,19 +42,77 @@
   }
 }
 
-.featured__grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1.5rem 0.75rem;
+// Carrusel: se desliza con el dedo en celular y con las flechas en pantallas grandes
+.featured__carousel {
+  position: relative;
   margin-top: 1.5rem;
+}
+
+.featured__grid {
+  --gap: 0.75rem;
+  --per-view: 2;
+
+  display: flex;
+  gap: var(--gap);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 
   @include m.up(md) {
-    gap: 2rem 1rem;
+    --gap: 1rem;
+    --per-view: 3;
   }
 
   @include m.up(lg) {
-    grid-template-columns: repeat(4, 1fr);
+    --per-view: 4;
   }
+}
+
+.featured__item {
+  flex: 0 0 calc((100% - var(--gap) * (var(--per-view) - 1)) / var(--per-view));
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.featured__arrow {
+  position: absolute;
+  top: 38%;
+  z-index: 2;
+  display: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-white);
+  box-shadow: 0 4px 14px rgb(20 40 75 / 25%);
+  color: var(--color-primary, #1f3a93);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: background 0.15s, color 0.15s;
+
+  &:hover {
+    background: var(--color-accent, #ff4fa3);
+    color: var(--color-white);
+  }
+
+  @include m.up(md) {
+    display: grid;
+  }
+}
+
+.featured__arrow--prev {
+  left: -0.75rem;
+}
+
+.featured__arrow--next {
+  right: -0.75rem;
 }
 
 .featured__empty {
